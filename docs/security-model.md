@@ -40,19 +40,60 @@ against today are:
 
 ## What's implemented
 
-- **Path containment** (`omni_core::paths::safe_join`, `OutputDir`). Every
-  configurable path (`components.directory`, `build.output`, a target's
-  `entry`, a component implementation's `source`, the dev server's
-  requested URL path) is resolved through `safe_join`, which rejects
-  absolute paths outright and walks `..` components manually, refusing
-  any traversal that would leave the trusted base — tested in
-  `crates/omni-core/src/paths.rs` (`rejects_absolute_paths`,
+- **Path containment** (`omni_core::paths::safe_join`,
+  `safe_join_resolving_symlinks`, `OutputDir`). Every configurable path
+  (`components.directory`, `build.output`, a target's `entry`, a
+  component implementation's `source`, the dev server's requested URL
+  path) rejects absolute paths outright and walks `..` components
+  manually, refusing any traversal that would leave the trusted base —
+  tested in `crates/omni-core/src/paths.rs` (`rejects_absolute_paths`,
   `rejects_parent_escape`, plus a test that *internal* `..` which stays
   inside the base is still allowed, since that's not a security issue).
   `OutputDir::resolve` additionally canonicalizes both the target and the
-  project root and verifies containment with the *canonical* paths (so a
-  pre-existing symlink can't be used to escape after the fact). The
-  Python adapter re-implements the same containment check itself
+  project root and verifies containment with the *canonical* paths before
+  the output directory is ever used.
+  **Every real write goes further than that.** `OutputDir::join` — the
+  function every adapter (`web-static`, `windows-desktop`,
+  `android-gradle`, every `ProcessAdapter`-based backend) actually calls
+  before writing a build artifact — and the dev server's per-request path
+  resolution both go through `safe_join_resolving_symlinks`, which walks
+  the path one component at a time and, for each component that already
+  exists on disk, checks whether it is a symlink (or, on Windows, any
+  other reparse point, including a directory junction created with
+  `mklink /J` — which needs no elevation) whose real target lies outside
+  the canonical root, rejecting the join if so. This closes the gap
+  described below under "What's explicitly NOT implemented" as it stood
+  before this fix: a symlink/junction planted inside an output directory
+  — by an earlier malicious write, or shipped inside a malicious component
+  or third-party adapter output — is now detected and rejected on every
+  subsequent write through it, not just missed. Verified with real,
+  environment-permitting adversarial tests, not mocks:
+  `output_dir_join_rejects_a_symlink_escape` creates a real symlink and
+  confirms the join is rejected (previously it would have been accepted
+  and the write would have landed outside the root — see
+  `safe_join_does_not_resolve_a_pre_existing_symlink_inside_base`, which
+  still demonstrates that plain, lexical-only `safe_join` has this gap by
+  design);
+  `output_dir_join_rejects_a_windows_junction_escape` does the same with a
+  real `mklink /J` junction, the realistic *unprivileged* Windows escape
+  vector; `output_dir_join_allows_a_symlink_that_stays_inside_root`
+  confirms the fix doesn't reject ordinary internal symlinked structure.
+  All three ran for real on this project's own development machine (no
+  "skipped: elevation required" path was hit).
+  `omni package`'s zip-target and zip-destination paths use
+  `safe_join_resolving_symlinks` for the same reason. `omni clean` was
+  already safe: `OutputDir::remove_all` re-verifies canonical containment
+  at delete time, not just at resolve time, and separately refuses to
+  delete the project root itself.
+  **Residual risk, stated precisely:** this is not a complete fix for
+  every theoretical race — a filesystem component could in principle be
+  swapped for a symlink in the gap between this check and the caller's
+  subsequent `fs::write`/`fs::create_dir_all` (TOCTOU). Closing that fully
+  needs OS-level `openat`/`O_NOFOLLOW`-style resolution this project does
+  not implement. This remains a narrow, same-privilege-level risk — an
+  attacker who can win that race already has your own file-write access,
+  not a privilege escalation.
+  The Python adapter re-implements the same containment check itself
   (`is_within()` in `adapters/python-backend/adapter.py`, using
   `os.path.realpath` + `os.path.commonpath`) as defense in depth — tested
   directly in `crates/omni-cli/tests/python_backend_adapter.rs::
@@ -82,9 +123,11 @@ against today are:
   outside the system, and a composition "cycle" is enforced to be a
   dependency cycle (same detector, same `E-RESOLVE-CYCLE`), not a new
   unbounded-recursion risk.
-- **Dev server path safety.** `crates/omni-cli/src/http.rs` resolves every
-  request path through `safe_join` against the serve root; a path that
-  would escape gets `400`, not the file.
+- **Dev server path safety.** `crates/omni-cli/src/http.rs` canonicalizes
+  its serve root once at startup and resolves every request path through
+  `safe_join_resolving_symlinks` against it; a path that would escape —
+  lexically, or via a symlink/junction planted inside the served
+  directory — gets `400`, not the file.
 - **Safe out-of-process adapter invocation**
   (`crates/omni-adapter-api/src/process.rs`), used for `python-backend`:
   - **No shell.** Every spawn is `Command::new(executable).arg(script)` —
@@ -213,24 +256,20 @@ project's own backend component), not third-party input.
 
 ## What's explicitly NOT implemented (don't assume otherwise)
 
-- **`safe_join` does not resolve a pre-existing symlink placed inside
-  `base`.** Confirmed with a real adversarial test, not a hypothetical:
-  `crates/omni-core/src/paths.rs::tests::
-  safe_join_does_not_resolve_a_pre_existing_symlink_inside_base` creates
-  a real symlink inside a trusted base directory pointing outside it,
-  calls `safe_join` (which accepts the resulting path — it is purely
-  lexical, performing no `fs::canonicalize`/symlink resolution), then
-  performs a real file write through the returned path and confirms it
-  actually lands outside `base`. `OutputDir::resolve` *does* canonicalize
-  and verify containment, but only once, for the output root itself — a
-  symlink planted inside that root by an earlier write is not re-detected
-  on every subsequent `.join()`. This is a narrow, same-privilege-level
-  risk: an attacker who can already place such a symlink inside your
-  project already has your own file-write access, so this is not a
-  privilege escalation — but it is a real, confirmed gap, not a
-  theoretical one, and is stated as such here and in `paths.rs`'s own
-  module doc rather than relying on the previous (slightly overclaiming)
-  wording that implied `safe_join` resolved symlinks generally.
+- **Plain `safe_join` is still purely lexical by design** — it never calls
+  `fs::canonicalize` and does not itself detect a pre-existing symlink
+  placed inside `base`
+  (`safe_join_does_not_resolve_a_pre_existing_symlink_inside_base` still
+  demonstrates this directly). This is intentional: `safe_join` is used in
+  places where `base` isn't guaranteed to exist or be canonical yet (e.g.
+  computing the output path *before* `OutputDir::resolve` creates it).
+  **This is no longer the function real writes go through.** Every actual
+  write (`OutputDir::join`, `omni package`, the dev server) now goes
+  through `safe_join_resolving_symlinks`, described above, which does
+  consult the filesystem and does reject the escape — see that section for
+  the real adversarial tests proving it. Fixed in code, not just in
+  documentation; the previous version of this document described the gap
+  without closing it, which has now been corrected.
 - **No sandboxing of adapter child processes.** `python-backend`'s child
   process (and `android-gradle`'s real Gradle invocation, and everything
   Gradle itself spawns/downloads during a build) runs with the same user

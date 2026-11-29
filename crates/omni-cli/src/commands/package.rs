@@ -17,7 +17,7 @@
 //! kept as separate, explicit steps.
 
 use omni_core::loader;
-use omni_core::paths::safe_join;
+use omni_core::paths::safe_join_resolving_symlinks;
 use omni_core::spec::project::KNOWN_TARGETS;
 use std::fs;
 use std::io::Write;
@@ -83,7 +83,10 @@ pub fn run(cwd: &Path, target_arg: &str) -> i32 {
 }
 
 fn package_one(root: &Path, output_rel: &str, target: &str) -> Result<PathBuf, String> {
-    let target_dir = safe_join(root, &format!("{output_rel}/{target}"))
+    // `root` comes from `loader::find_project_root`, which already
+    // canonicalizes it -- required for `safe_join_resolving_symlinks`'s
+    // containment check to be meaningful.
+    let target_dir = safe_join_resolving_symlinks(root, &format!("{output_rel}/{target}"))
         .map_err(|e| format!("E-PACKAGE-UNSAFE-PATH: {e}"))?;
 
     if !target_dir.is_dir() {
@@ -93,7 +96,7 @@ fn package_one(root: &Path, output_rel: &str, target: &str) -> Result<PathBuf, S
         ));
     }
 
-    let zip_path = safe_join(root, &format!("{output_rel}/{target}.zip"))
+    let zip_path = safe_join_resolving_symlinks(root, &format!("{output_rel}/{target}.zip"))
         .map_err(|e| format!("E-PACKAGE-UNSAFE-PATH: {e}"))?;
 
     let file = fs::File::create(&zip_path).map_err(|e| {

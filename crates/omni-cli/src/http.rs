@@ -4,7 +4,7 @@
 //! keep-alive, one thread per connection. This is a local development
 //! convenience, not a production server — see docs/getting-started.md.
 
-use omni_core::paths::safe_join;
+use omni_core::paths::safe_join_resolving_symlinks;
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -51,7 +51,13 @@ impl StaticServer {
 /// fact). The returned [`StaticServer`] must be `.stop()`ped to release the
 /// port; it owns no child process, so there is nothing else for `omni
 /// dev`'s shutdown path to clean up.
+///
+/// `root` is canonicalized here (not assumed to already be canonical by the
+/// caller) because every served request path is resolved against it through
+/// [`safe_join_resolving_symlinks`], which requires a canonical base to make
+/// its containment check meaningful.
 pub fn serve_in_background(root: PathBuf, port: u16) -> std::io::Result<StaticServer> {
+    let root = fs::canonicalize(&root)?;
     let listener = TcpListener::bind(("127.0.0.1", port))?;
     listener.set_nonblocking(true)?;
     let stop_flag = Arc::new(AtomicBool::new(false));
@@ -120,7 +126,7 @@ fn handle(mut stream: TcpStream, root: &Path) -> std::io::Result<()> {
         path_only.trim_start_matches('/')
     };
 
-    let resolved = match safe_join(root, relative) {
+    let resolved = match safe_join_resolving_symlinks(root, relative) {
         Ok(p) => p,
         Err(_) => {
             return respond(

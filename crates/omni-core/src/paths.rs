@@ -10,19 +10,35 @@
 //! [`safe_join`] itself is a **purely lexical** check — it never calls
 //! [`fs::canonicalize`] or otherwise resolves symlinks, so it cannot by
 //! itself detect a symlink placed *inside* `base` that points outside it.
-//! [`OutputDir::resolve`] *does* canonicalize and verify containment, but
-//! only once, for the output root itself (e.g. `dist/web`) — a `.join()`
-//! call afterward is `safe_join` again (lexical only) against that already
-//! -canonical root. A symlink planted inside an output directory by an
-//! earlier, already-malicious write is therefore not re-detected on every
-//! subsequent write into it. This is a narrow, same-privilege-level risk
-//! (an attacker who can already place such a symlink inside your project
-//! already has your own file-write access — not a privilege escalation),
-//! consistent with this project's documented "no sandboxing beyond argv/
-//! env/cwd/timeout" stance (see `docs/security-model.md`), not a new
-//! vulnerability class. See
+//! That gap used to extend to every real write, because [`OutputDir::join`]
+//! — the function every adapter actually calls before writing a build
+//! artifact — just forwarded to lexical `safe_join`. It no longer does:
+//! [`OutputDir::join`] now calls [`safe_join_resolving_symlinks`], which
+//! walks the path one component at a time and, for every component that
+//! already exists on disk, checks whether it is a symlink (or, on Windows,
+//! any other reparse point — e.g. a directory junction created with `mklink
+//! /J`, which needs no elevation) and rejects the join if that component's
+//! real target lies outside the canonical root. A symlink planted inside an
+//! output directory by an earlier write (or shipped inside a malicious
+//! component or third-party adapter output) is therefore detected and
+//! rejected on every subsequent join through [`OutputDir`], not merely
+//! missed. See
 //! `crates/omni-core/src/paths.rs::tests::safe_join_does_not_resolve_a_pre_existing_symlink_inside_base`
-//! for the real (environment-permitting) demonstration.
+//! for the precise remaining scope of plain `safe_join`, and
+//! `...::output_dir_join_rejects_a_symlink_escape` /
+//! `...::output_dir_join_rejects_a_windows_junction_escape` for the real,
+//! environment-permitting demonstrations that the escape is now rejected
+//! through the path every adapter actually uses.
+//!
+//! This is still not a complete fix for every theoretical race: a
+//! filesystem component could be swapped for a symlink in the gap between
+//! this check and the caller's subsequent `fs::write`/`fs::create_dir_all`
+//! (TOCTOU). Closing that fully needs OS-level `openat`/`O_NOFOLLOW`-style
+//! resolution this project does not implement. Documented honestly in
+//! `docs/security-model.md`, consistent with this project's documented "no
+//! sandboxing beyond argv/env/cwd/timeout" stance — this is a narrow,
+//! same-privilege-level residual risk (an attacker who can win that race
+//! already has your own file-write access), not a privilege escalation.
 
 use crate::error::{OmniError, Result};
 use std::fs;
@@ -73,6 +89,58 @@ pub fn safe_join(base: &Path, relative: &str) -> Result<PathBuf> {
     Ok(resolved)
 }
 
+/// Like [`safe_join`], but also consults the real filesystem to defend
+/// against a symlink (or Windows junction) planted inside `base_canonical`
+/// that would otherwise make a lexically-safe path resolve outside it at
+/// write time. `base_canonical` must already be canonical — this function
+/// does not canonicalize it itself, so passing a non-canonical base only
+/// weakens the containment check. [`OutputDir::join`] is the intended entry
+/// point; see the module-level doc comment for the exact scope and the
+/// residual TOCTOU risk this does not close.
+pub fn safe_join_resolving_symlinks(base_canonical: &Path, relative: &str) -> Result<PathBuf> {
+    let lexical = safe_join(base_canonical, relative)?;
+
+    let mut current = base_canonical.to_path_buf();
+    for component in Path::new(relative).components() {
+        match component {
+            Component::Normal(part) => current.push(part),
+            Component::CurDir => continue,
+            Component::ParentDir => {
+                current.pop();
+            }
+            Component::RootDir | Component::Prefix(_) => {
+                // Already rejected by the `safe_join` call above.
+                return Err(OmniError::UnsafePath {
+                    path: relative.to_string(),
+                    root: base_canonical.display().to_string(),
+                });
+            }
+        }
+
+        // `symlink_metadata` does not follow the final component, so this
+        // detects a symlink/junction at `current` itself without being
+        // fooled by what it points to. A component that doesn't exist yet
+        // can't be a pre-planted symlink, so there's nothing to check.
+        let Ok(meta) = fs::symlink_metadata(&current) else {
+            continue;
+        };
+        if meta.file_type().is_symlink() {
+            let real = fs::canonicalize(&current).map_err(|e| OmniError::Io {
+                path: current.clone(),
+                source: e,
+            })?;
+            if !real.starts_with(base_canonical) {
+                return Err(OmniError::UnsafePath {
+                    path: relative.to_string(),
+                    root: base_canonical.display().to_string(),
+                });
+            }
+        }
+    }
+
+    Ok(lexical)
+}
+
 /// A directory that has been verified to exist (or be creatable) strictly
 /// inside a trusted root, with symlinks resolved. All writes performed
 /// through this type stay inside the canonical root.
@@ -114,8 +182,11 @@ impl OutputDir {
     }
 
     /// Joins and validates a path for a file this build is about to write.
+    /// Rejects the join if any already-existing component along the way is
+    /// a symlink/junction escaping `self.root_canonical` — see
+    /// [`safe_join_resolving_symlinks`].
     pub fn join(&self, relative: &str) -> Result<PathBuf> {
-        safe_join(&self.root_canonical, relative)
+        safe_join_resolving_symlinks(&self.root_canonical, relative)
     }
 
     /// Removes the entire output directory tree, after re-verifying the
@@ -190,6 +261,23 @@ fn try_make_symlink(link: &Path, target: &Path) -> bool {
     }
 }
 
+/// Creates a Windows directory junction at `link` pointing at `target`,
+/// returning `false` if this isn't Windows or the `mklink /J` invocation
+/// fails. Unlike `symlink_dir`, a junction needs no Developer Mode and no
+/// elevation, so this is expected to succeed in ordinary CI/dev
+/// environments and is the realistic Windows symlink-escape vector to test
+/// against.
+#[cfg(all(test, windows))]
+fn try_make_junction(link: &Path, target: &Path) -> bool {
+    std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link)
+        .arg(target)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,6 +327,96 @@ mod tests {
              if this assertion fails, safe_join's behavior has changed \
              and this module's doc comment needs updating to match"
         );
+    }
+
+    /// The real code-level fix: the same escape as the test above, but
+    /// through `OutputDir::join` (the path every adapter actually calls
+    /// before writing a build artifact) instead of raw `safe_join`. This
+    /// must now be *rejected*, not silently followed.
+    #[test]
+    fn output_dir_join_rejects_a_symlink_escape() {
+        let dir = tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let base = root.join("project");
+        let outside = root.join("outside");
+        fs::create_dir_all(&base).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+
+        let link = base.join("escape");
+        if !try_make_symlink(&link, &outside) {
+            eprintln!(
+                "skipping: this environment does not permit creating a symlink \
+                 (e.g. Windows without Developer Mode / elevation)"
+            );
+            return;
+        }
+
+        let output = OutputDir {
+            root_canonical: base.clone(),
+        };
+        let result = output.join("escape/secret.txt");
+        assert!(
+            result.is_err(),
+            "OutputDir::join must reject a write through a pre-existing \
+             symlink that escapes its root, got {result:?}"
+        );
+    }
+
+    /// Same escape, but via a Windows directory junction (`mklink /J`)
+    /// instead of a symlink -- junctions need no elevation/Developer Mode,
+    /// so this is the realistic attack an unprivileged attacker (or a
+    /// malicious component shipped in a project) can actually create on a
+    /// stock Windows machine.
+    #[cfg(windows)]
+    #[test]
+    fn output_dir_join_rejects_a_windows_junction_escape() {
+        let dir = tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let base = root.join("project");
+        let outside = root.join("outside");
+        fs::create_dir_all(&base).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+
+        let link = base.join("escape");
+        if !try_make_junction(&link, &outside) {
+            eprintln!("skipping: 'mklink /J' failed in this environment");
+            return;
+        }
+
+        let output = OutputDir {
+            root_canonical: base.clone(),
+        };
+        let result = output.join("escape/secret.txt");
+        assert!(
+            result.is_err(),
+            "OutputDir::join must reject a write through a pre-existing \
+             junction that escapes its root, got {result:?}"
+        );
+    }
+
+    /// A symlink/junction that stays inside the root must still work --
+    /// the fix must not reject ordinary internal structure.
+    #[test]
+    fn output_dir_join_allows_a_symlink_that_stays_inside_root() {
+        let dir = tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let base = root.join("project");
+        let real_dir = base.join("real");
+        fs::create_dir_all(&real_dir).unwrap();
+
+        let link = base.join("alias");
+        if !try_make_symlink(&link, &real_dir) {
+            eprintln!(
+                "skipping: this environment does not permit creating a symlink \
+                 (e.g. Windows without Developer Mode / elevation)"
+            );
+            return;
+        }
+
+        let output = OutputDir {
+            root_canonical: base.clone(),
+        };
+        assert!(output.join("alias/file.txt").is_ok());
     }
 
     #[test]

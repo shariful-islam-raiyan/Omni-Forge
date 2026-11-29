@@ -4,6 +4,71 @@ Chronological log of this continuous-execution session's work. Newest
 entries at the top. Each entry: what was attempted, what actually
 happened, and the commit it landed in (if any).
 
+## Continuation session (2026-11-29), starting from commit `30e3b16`
+
+### Milestone: real code-level fix for the symlink/junction escape
+The prior session's commit `4154727` added a real adversarial test
+proving the escape, then "fixed" it by narrowing the module doc comment
+to accurately describe the gap rather than closing it — correct and
+honest as far as it went, but the assignment driving this continuation
+session explicitly calls out that a documentation correction is not a
+security fix. Reproduced the exact vulnerability first (it was real:
+`OutputDir::join`, the function every adapter calls before writing a
+build artifact, forwarded straight to lexical-only `safe_join`, which
+performs no `fs::canonicalize`/symlink resolution at all). Fixed it in
+code: added `omni_core::paths::safe_join_resolving_symlinks`, which walks
+the relative path one component at a time and, for every component that
+already exists on disk, checks via `fs::symlink_metadata` whether it's a
+symlink (on Windows, this also catches directory junctions, which are
+reparse points) and — if so — canonicalizes it and rejects the join if
+the real target escapes the canonical root. Wired it into the three real
+write paths: `OutputDir::join` (used by `web-static`, `windows-desktop`,
+`android-gradle`, every `ProcessAdapter` backend), the dev server's
+per-request path resolution in `crates/omni-cli/src/http.rs` (also now
+canonicalizes its serve root at startup instead of assuming the caller
+did), and `omni package`'s target/zip path resolution in
+`crates/omni-cli/src/commands/package.rs`. Left plain `safe_join`
+unchanged (still lexical-only) since it's intentionally used in a few
+places where `base` isn't yet guaranteed to exist/be canonical (e.g.
+before `OutputDir::resolve` creates the output directory) — documented
+that distinction precisely in `paths.rs`'s module doc comment instead of
+conflating the two functions' guarantees.
+
+Added three new adversarial tests, all of which exercised the *real*
+escape/non-escape on this machine (none hit the "skipping: elevation
+required" path):
+- `output_dir_join_rejects_a_symlink_escape` — creates a real symlink
+  inside a project's output root pointing outside it, confirms
+  `OutputDir::join` now returns `Err` instead of a path that would write
+  outside the root.
+- `output_dir_join_rejects_a_windows_junction_escape` (`cfg(windows)`) —
+  same thing via a real `mklink /J` directory junction, which needs no
+  Developer Mode or elevation, making it the realistic unprivileged
+  Windows attack vector (unlike `symlink_dir`, which does need
+  elevation/Developer Mode and is what the prior session's test used).
+- `output_dir_join_allows_a_symlink_that_stays_inside_root` — a symlink
+  that doesn't escape must still be allowed; the fix must not break
+  ordinary internal structure.
+
+Updated `docs/security-model.md` (the "Path containment" and "What's
+explicitly NOT implemented" sections) and `docs/roadmap.md`'s status
+table to describe the real fix precisely, including the honestly-stated
+residual risk this does *not* close: a TOCTOU race where a component is
+swapped for a symlink between this check and the caller's actual
+`fs::write`/`fs::create_dir_all`. Closing that fully would need OS-level
+`openat`/`O_NOFOLLOW`-style resolution, which this project does not
+implement; the risk remains narrow and same-privilege-level (an attacker
+who can win that race already has your own file-write access), not a new
+privilege escalation.
+
+Verification: `cargo build --workspace` / `cargo fmt --all -- --check` /
+`cargo clippy --workspace --all-targets --all-features -- -D warnings`
+all clean. `cargo test --workspace`: 191 passing, 0 failed (188 before
+this milestone; the delta is exactly the 3 new tests above).
+`bash scripts/verify.sh`: all checks passed (Android skipped this run —
+see `IMPLEMENTATION_STATUS.md`'s test-baseline note on why; unrelated to
+this fix).
+
 ## In progress / next up
 
 - **Go toolchain installation attempt**, via

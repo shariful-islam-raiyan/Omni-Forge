@@ -105,6 +105,41 @@ dependency. **Not** evidence the workflow actually runs correctly on
 GitHub's runners — this environment has no `gh` CLI and no way to trigger
 or observe an Actions run.
 
+## Continuation session (2026-11-29): real symlink/junction-escape fix
+
+```
+cargo build --workspace                                               # clean
+cargo fmt --all -- --check                                            # clean
+cargo clippy --workspace --all-targets --all-features -- -D warnings  # clean
+cargo test --workspace                                                # 191 passing, 0 failed
+bash scripts/verify.sh                                                # all checks passed
+```
+
+Targeted run, to confirm the new tests actually exercised the real
+filesystem escape (not skipped):
+
+```
+cargo test -p omni-core paths:: -- --nocapture
+```
+→
+```
+test paths::tests::output_dir_join_rejects_a_symlink_escape ... ok
+test paths::tests::output_dir_join_rejects_a_windows_junction_escape ... ok
+test paths::tests::output_dir_join_allows_a_symlink_that_stays_inside_root ... ok
+test paths::tests::safe_join_does_not_resolve_a_pre_existing_symlink_inside_base ... ok
+```
+None of these printed the "skipping: ... elevation required" message —
+both the real symlink and the real `mklink /J` junction were actually
+created on this machine, and `OutputDir::join` genuinely rejected both
+escapes while still allowing a same-root symlink.
+
+`bash scripts/verify.sh`'s Android step was skipped this run ("omni
+doctor reports the android-gradle toolchain is not available") — this is
+this session's Bash-tool shell not resolving Android Studio's bundled
+SDK/JDK/Gradle paths the same way the prior PowerShell session did, not
+a regression introduced by this milestone's changes. Every other example
+build in `verify.sh` passed, including real compiled-binary runs.
+
 ## GitHub synchronization, each milestone
 
 | Commit | `git rev-parse HEAD` after push | `git rev-parse origin/main` | Match |

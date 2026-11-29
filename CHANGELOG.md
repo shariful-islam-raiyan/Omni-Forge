@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased — A real code-level fix for the symlink/junction output-path escape
+
+- **Security fix, not just a doc correction.** A previous milestone added
+  a real adversarial test proving `OutputDir::join` (the function every
+  adapter calls before writing a build artifact) would follow a
+  pre-existing symlink inside the output directory out of the trusted
+  root, then "fixed" it by narrowing the documented scope of the
+  guarantee rather than closing the gap. This milestone closes it in
+  code: a new `omni_core::paths::safe_join_resolving_symlinks` walks a
+  join one path component at a time and, for every component that
+  already exists on disk, rejects the join if that component is a
+  symlink (or, on Windows, a directory junction/reparse point — created
+  with `mklink /J`, which needs no elevation) whose real target escapes
+  the canonical root. `OutputDir::join`, the dev server's per-request
+  path resolution (`crates/omni-cli/src/http.rs`), and `omni package`'s
+  target/zip paths (`crates/omni-cli/src/commands/package.rs`) now all go
+  through it. Plain `safe_join` is unchanged (still intentionally
+  lexical-only, for the handful of callers where `base` isn't yet
+  guaranteed to exist).
+- **Three new real adversarial tests** in `crates/omni-core/src/paths.rs`,
+  all of which actually exercised the real escape on this development
+  machine (no "skipping: elevation required" path hit):
+  `output_dir_join_rejects_a_symlink_escape`,
+  `output_dir_join_rejects_a_windows_junction_escape` (the realistic
+  *unprivileged* Windows vector), and
+  `output_dir_join_allows_a_symlink_that_stays_inside_root` (the fix must
+  not reject ordinary internal structure).
+- `docs/security-model.md` and `docs/roadmap.md` updated to describe the
+  real fix and its honestly-stated residual TOCTOU risk, replacing
+  wording that previously only described the gap.
+
 ## Unreleased — A real `windows-desktop` adapter: the first desktop target
 
 - **New adapter and new crate: `windows-desktop` (`omni-windows-adapter`).**

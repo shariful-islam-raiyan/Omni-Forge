@@ -6,7 +6,8 @@ assignment. This file is a snapshot updated as milestones land — treat
 this file exists to make "what's done, what's next" visible without
 reconstructing it from git log.
 
-**Last updated:** 2026-11-27, after commit `3d0411c`.
+**Last updated:** 2026-11-29, after the symlink/junction-escape fix
+(pending commit at time of writing).
 
 ## Repository
 
@@ -55,20 +56,46 @@ reconstructing it from git log.
     android target.** Real `rustc` → a real native PE32+ executable, run
     directly. New crate `omni-windows-adapter`. Found and fixed a real
     gap: `validate()` wasn't actually invoking the compiler.
+12. **Real code-level fix for the symlink/junction escape** (new
+    continuation session, commit pending) — `OutputDir::join` (the
+    function every adapter actually calls before writing a build
+    artifact), the dev server's request-path resolution, and `omni
+    package`'s zip paths now go through a new
+    `omni_core::paths::safe_join_resolving_symlinks`, which walks the path
+    component-by-component and rejects the join if any already-existing
+    component is a symlink (or Windows junction/reparse point) whose real
+    target escapes the canonical root. Previously the module's own doc
+    comment candidly stated this was unfixed; it no longer is. Verified
+    with three new real adversarial tests — a genuine symlink escape
+    (`output_dir_join_rejects_a_symlink_escape`), a genuine Windows
+    directory-junction escape via `mklink /J`, which needs no elevation
+    (`output_dir_join_rejects_a_windows_junction_escape`), and a
+    same-root symlink that must still be allowed
+    (`output_dir_join_allows_a_symlink_that_stays_inside_root`) — all
+    three actually exercised the real escape/non-escape on this machine
+    (no "skipping: elevation required" path was hit). `docs/security-
+    model.md` and `docs/roadmap.md` updated to describe the fix
+    precisely, including the honestly-stated residual TOCTOU risk that
+    remains (same-privilege-level, not a privilege escalation).
 
 See `CHANGELOG.md` for full per-milestone detail and `docs/decisions/`
 (ADRs 0012–0016) for the design rationale behind each.
 
 ## Test baseline
 
-`cargo test --workspace`: **188 passing, 0 failed** (grew from 138 at the
-start of this session). `cargo fmt --all -- --check` and
+`cargo test --workspace`: **191 passing, 0 failed** (3 new tests from the
+symlink/junction fix above; 188 before it, which itself grew from 138 at
+the start of the prior session). `cargo fmt --all -- --check` and
 `cargo clippy --workspace --all-targets --all-features -- -D warnings`:
 clean. `bash scripts/verify.sh`: passes end to end, including real builds
 of every example (`hello-web` + `omni seo check`, `hello-backend`,
 `hello-node`, `hello-typescript`, `hello-go`, `hello-windows`,
-`hello-fullstack`, `hello-android` — a real Android APK — and
-`navbar-demo`).
+`hello-fullstack`, and `navbar-demo`; `hello-android` was skipped by
+`verify.sh` itself this run — "omni doctor reports the android-gradle
+toolchain is not available" in this particular shell session, an
+environment-detection difference from the Bash-tool shell used this
+session vs. the PowerShell session the Android adapter was originally
+verified in, not a regression in the adapter).
 
 ## Adapters now real and tested (7 total, 3 architectural styles)
 

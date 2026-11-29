@@ -98,7 +98,7 @@ resource (a toolchain, a sandboxing design) this milestone didn't produce.
 
 | Item | Status | Notes |
 |---|---|---|
-| Path traversal protection | Implemented | `safe_join` (Rust) + `is_within()` (Python, defense in depth), both tested. Lexical `..`/absolute-path rejection only — does not resolve a pre-existing symlink placed inside the trusted base; see `docs/security-model.md`'s "What's explicitly NOT implemented" for the real, tested scope of that gap |
+| Path traversal protection | Implemented | `safe_join` (lexical) + `safe_join_resolving_symlinks` (also rejects a symlink/Windows-junction escape, checked against the real filesystem) in Rust, plus `is_within()` (Python, defense in depth) — all tested, including real adversarial symlink/junction tests. Every real write (`OutputDir::join`, `omni package`, the dev server) goes through the symlink-resistant version; see `docs/security-model.md` for the precise scope and the residual TOCTOU risk that remains |
 | Safe output/clean handling | Implemented | `OutputDir`, tested, with retry for a real observed Windows AV-lock flake |
 | Safe subprocess invocation | Implemented | `crates/omni-adapter-api/src/process.rs`: argv-only, controlled cwd/env, enforced timeout — used by `doctor`'s tool checks, toolchain resolution, and every `python-backend` invocation |
 | Secret redaction in reports/cache/logs | Implemented | Adapter child processes get an explicit environment allowlist, not the parent's full environment (`controlled_env`); nothing in the pipeline reads env vars or secret stores otherwise |
