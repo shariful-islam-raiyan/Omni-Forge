@@ -1,0 +1,19 @@
+schema: omniforge.dev/component/v1
+
+name: ui.button
+version: 1.0.0
+kind: ui
+
+interface:
+  inputs:
+    label:
+      type: string
+      required: true
+  events:
+    click:
+      description: "Fired when the button is activated. Carries no payload."
+
+implementations:
+  web:
+    adapter: web-static
+    source: ./button.html.tmpl

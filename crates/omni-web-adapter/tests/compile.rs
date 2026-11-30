@@ -456,3 +456,399 @@ fn without_site_url_sitemap_is_honestly_skipped_but_robots_still_allows_all() {
     assert!(html.contains("<meta name=\"robots\" content=\"index, follow\">"));
     assert!(!html.contains("rel=\"canonical\""));
 }
+
+// --- Component outputs and events (ADR 0018) ---
+
+fn adapter_manifest_for_tests() -> AdapterManifest {
+    AdapterManifest {
+        schema: "omniforge.dev/adapter/v1".into(),
+        id: "web-static".into(),
+        version: "0.1.0".into(),
+        protocol: "in-process/v1".into(),
+        capabilities: AdapterCapabilities {
+            languages: vec!["template".into()],
+            component_kinds: vec!["ui".into()],
+            targets: vec!["web".into()],
+            operations: vec!["validate".into(), "compile".into(), "package".into()],
+            requires: vec![],
+        },
+        dev: None,
+    }
+}
+
+/// `ui.page` composes two sibling slots: `z_badge` (declares an output
+/// relabeling its own `label` input) and `a_caption` (whose `text` input
+/// references `${z_badge.shown_label}`). Slot names are deliberately
+/// chosen so plain alphabetical order would visit `a_caption` *before*
+/// `z_badge` -- proving `order_compose_slots` really does a dependency
+/// topological sort rather than relying on map iteration order.
+fn scaffold_output_reference(root: &std::path::Path) {
+    fs::create_dir_all(root.join("lib/components/ui.badge")).unwrap();
+    fs::create_dir_all(root.join("lib/components/ui.caption")).unwrap();
+    fs::create_dir_all(root.join("lib/components/ui.page")).unwrap();
+    fs::create_dir_all(root.join("web")).unwrap();
+
+    fs::write(
+        root.join("lib/components/ui.badge/component.yaml"),
+        r#"
+schema: omniforge.dev/component/v1
+name: ui.badge
+version: 1.0.0
+kind: ui
+interface:
+  inputs:
+    label:
+      type: string
+      required: true
+  outputs:
+    shown_label:
+      type: string
+      value: "{{label}}"
+implementations:
+  web:
+    adapter: web-static
+    source: ./badge.html.tmpl
+"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("lib/components/ui.badge/badge.html.tmpl"),
+        "<span>{{label}}</span>",
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("lib/components/ui.caption/component.yaml"),
+        r#"
+schema: omniforge.dev/component/v1
+name: ui.caption
+version: 1.0.0
+kind: ui
+interface:
+  inputs:
+    text:
+      type: string
+      required: true
+implementations:
+  web:
+    adapter: web-static
+    source: ./caption.html.tmpl
+"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("lib/components/ui.caption/caption.html.tmpl"),
+        "<p>{{text}}</p>",
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("lib/components/ui.page/component.yaml"),
+        r#"
+schema: omniforge.dev/component/v1
+name: ui.page
+version: 1.0.0
+kind: ui
+dependencies: [ui.badge, ui.caption]
+composes:
+  z_badge:
+    component: ui.badge
+    inputs:
+      label: "Gold"
+  a_caption:
+    component: ui.caption
+    inputs:
+      text: "${z_badge.shown_label}"
+interface:
+  inputs: {}
+implementations:
+  web:
+    adapter: web-static
+    source: ./page.html.tmpl
+"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("lib/components/ui.page/page.html.tmpl"),
+        "{{z_badge}}{{a_caption}}",
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("web/app.yaml"),
+        r#"
+schema: omniforge.dev/webapp/v1
+title: "Output reference demo"
+root:
+  component: ui.page
+"#,
+    )
+    .unwrap();
+}
+
+fn make_output_reference_ctx(root: &std::path::Path) -> BuildContext {
+    let output = OutputDir::resolve(root, "dist").unwrap();
+    let adapter = adapter_manifest_for_tests();
+    let page = ResolvedComponent {
+        name: "ui.page".into(),
+        version: "1.0.0".into(),
+        kind: omni_core::spec::component::ComponentKind::Ui,
+        implementation: ComponentImplementation {
+            adapter: "web-static".into(),
+            source: "./page.html.tmpl".into(),
+        },
+        manifest_dir: root.join("lib/components/ui.page"),
+        adapter: adapter.clone(),
+    };
+    let badge = ResolvedComponent {
+        name: "ui.badge".into(),
+        version: "1.0.0".into(),
+        kind: omni_core::spec::component::ComponentKind::Ui,
+        implementation: ComponentImplementation {
+            adapter: "web-static".into(),
+            source: "./badge.html.tmpl".into(),
+        },
+        manifest_dir: root.join("lib/components/ui.badge"),
+        adapter: adapter.clone(),
+    };
+    let caption = ResolvedComponent {
+        name: "ui.caption".into(),
+        version: "1.0.0".into(),
+        kind: omni_core::spec::component::ComponentKind::Ui,
+        implementation: ComponentImplementation {
+            adapter: "web-static".into(),
+            source: "./caption.html.tmpl".into(),
+        },
+        manifest_dir: root.join("lib/components/ui.caption"),
+        adapter,
+    };
+    BuildContext {
+        project_root: root.to_path_buf(),
+        target: "web".into(),
+        entry_path: Some(root.join("web/app.yaml")),
+        output,
+        components: vec![page, badge, caption],
+    }
+}
+
+#[test]
+fn a_sibling_slot_can_reference_another_slots_declared_output() {
+    let dir = tempdir().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    scaffold_output_reference(&root);
+    let ctx = make_output_reference_ctx(&root);
+
+    let adapter = WebStaticAdapter::new();
+    let result = adapter.compile(&ctx);
+    assert!(
+        !result.diagnostics.has_errors(),
+        "{:?}",
+        result.diagnostics.items()
+    );
+
+    let html = fs::read_to_string(root.join("dist/index.html")).unwrap();
+    assert!(html.contains("<span>Gold</span>"));
+    assert!(
+        html.contains("<p>Gold</p>"),
+        "the caption slot should have received the badge slot's output as its 'text' input, got: {html}"
+    );
+}
+
+#[test]
+fn a_cycle_of_sibling_output_references_is_rejected() {
+    let dir = tempdir().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    scaffold_output_reference(&root);
+    // Rewrite ui.page so the two slots reference each other's outputs.
+    fs::write(
+        root.join("lib/components/ui.page/component.yaml"),
+        r#"
+schema: omniforge.dev/component/v1
+name: ui.page
+version: 1.0.0
+kind: ui
+dependencies: [ui.badge, ui.caption]
+composes:
+  z_badge:
+    component: ui.badge
+    inputs:
+      label: "${a_caption.shown_text}"
+  a_caption:
+    component: ui.caption
+    inputs:
+      text: "${z_badge.shown_label}"
+interface:
+  inputs: {}
+implementations:
+  web:
+    adapter: web-static
+    source: ./page.html.tmpl
+"#,
+    )
+    .unwrap();
+    let ctx = make_output_reference_ctx(&root);
+
+    let adapter = WebStaticAdapter::new();
+    let result = adapter.compile(&ctx);
+    assert!(result.diagnostics.has_errors());
+    assert!(result
+        .diagnostics
+        .items()
+        .iter()
+        .any(|d| d.code == "E-WEB-COMPOSE-OUTPUT-CYCLE"));
+    assert!(result.artifacts.is_empty());
+}
+
+#[test]
+fn referencing_a_nonexistent_sibling_output_is_rejected() {
+    let dir = tempdir().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    scaffold_output_reference(&root);
+    fs::write(
+        root.join("lib/components/ui.page/component.yaml"),
+        r#"
+schema: omniforge.dev/component/v1
+name: ui.page
+version: 1.0.0
+kind: ui
+dependencies: [ui.badge, ui.caption]
+composes:
+  z_badge:
+    component: ui.badge
+    inputs:
+      label: "Gold"
+  a_caption:
+    component: ui.caption
+    inputs:
+      text: "${z_badge.no_such_output}"
+interface:
+  inputs: {}
+implementations:
+  web:
+    adapter: web-static
+    source: ./page.html.tmpl
+"#,
+    )
+    .unwrap();
+    let ctx = make_output_reference_ctx(&root);
+
+    let adapter = WebStaticAdapter::new();
+    let result = adapter.compile(&ctx);
+    assert!(result.diagnostics.has_errors());
+    assert!(result
+        .diagnostics
+        .items()
+        .iter()
+        .any(|d| d.code == "E-WEB-COMPOSE-OUTPUT-NOT-FOUND"));
+}
+
+fn scaffold_events(root: &std::path::Path) {
+    fs::create_dir_all(root.join("lib/components/ui.button")).unwrap();
+    fs::create_dir_all(root.join("web")).unwrap();
+
+    fs::write(
+        root.join("lib/components/ui.button/component.yaml"),
+        r#"
+schema: omniforge.dev/component/v1
+name: ui.button
+version: 1.0.0
+kind: ui
+interface:
+  inputs:
+    label:
+      type: string
+      required: true
+  events:
+    click:
+      description: "Fired when the button is activated."
+implementations:
+  web:
+    adapter: web-static
+    source: ./button.html.tmpl
+"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("lib/components/ui.button/button.html.tmpl"),
+        "<button {{on:click}}>{{label}}</button>",
+    )
+    .unwrap();
+
+    fs::write(
+        root.join("web/app.yaml"),
+        r#"
+schema: omniforge.dev/webapp/v1
+title: "Events demo"
+root:
+  component: ui.button
+  inputs:
+    label: "Save"
+"#,
+    )
+    .unwrap();
+}
+
+fn make_events_ctx(root: &std::path::Path) -> BuildContext {
+    let output = OutputDir::resolve(root, "dist").unwrap();
+    let component = ResolvedComponent {
+        name: "ui.button".into(),
+        version: "1.0.0".into(),
+        kind: omni_core::spec::component::ComponentKind::Ui,
+        implementation: ComponentImplementation {
+            adapter: "web-static".into(),
+            source: "./button.html.tmpl".into(),
+        },
+        manifest_dir: root.join("lib/components/ui.button"),
+        adapter: adapter_manifest_for_tests(),
+    };
+    BuildContext {
+        project_root: root.to_path_buf(),
+        target: "web".into(),
+        entry_path: Some(root.join("web/app.yaml")),
+        output,
+        components: vec![component],
+    }
+}
+
+#[test]
+fn a_declared_event_is_emitted_as_a_real_data_attribute() {
+    let dir = tempdir().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    scaffold_events(&root);
+    let ctx = make_events_ctx(&root);
+
+    let adapter = WebStaticAdapter::new();
+    let result = adapter.compile(&ctx);
+    assert!(
+        !result.diagnostics.has_errors(),
+        "{:?}",
+        result.diagnostics.items()
+    );
+
+    let html = fs::read_to_string(root.join("dist/index.html")).unwrap();
+    assert!(html.contains("<button data-omni-event=\"click\">Save</button>"));
+}
+
+#[test]
+fn using_an_undeclared_event_in_a_template_fails_the_build() {
+    let dir = tempdir().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    scaffold_events(&root);
+    // Reference an event that was never declared in `interface.events`.
+    fs::write(
+        root.join("lib/components/ui.button/button.html.tmpl"),
+        "<button {{on:submit}}>{{label}}</button>",
+    )
+    .unwrap();
+    let ctx = make_events_ctx(&root);
+
+    let adapter = WebStaticAdapter::new();
+    let result = adapter.compile(&ctx);
+    assert!(result.diagnostics.has_errors());
+    assert!(result
+        .diagnostics
+        .items()
+        .iter()
+        .any(|d| d.code == "E-WEB-TEMPLATE-RENDER"));
+    assert!(result.artifacts.is_empty());
+}

@@ -1,0 +1,36 @@
+schema: omniforge.dev/component/v1
+
+name: ui.page
+version: 1.0.0
+kind: ui
+
+dependencies: [ui.badge, ui.caption, ui.button]
+
+composes:
+  badge:
+    component: ui.badge
+    inputs:
+      label: "Featured"
+  caption:
+    component: ui.caption
+    inputs:
+      # Resolved against the 'badge' sibling slot's declared 'shown_label'
+      # output -- proves a composed slot's output is genuinely consumable
+      # by another sibling, not merely computed and discarded. See
+      # docs/decisions/0018-component-outputs-and-events.md.
+      text: "${badge.shown_label}"
+  button:
+    component: ui.button
+    inputs:
+      label: "Refresh"
+
+interface:
+  inputs:
+    heading:
+      type: string
+      required: true
+
+implementations:
+  web:
+    adapter: web-static
+    source: ./page.html.tmpl

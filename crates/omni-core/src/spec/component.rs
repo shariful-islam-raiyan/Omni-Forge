@@ -55,10 +55,22 @@ pub struct ComponentManifest {
 pub struct ComponentInterface {
     #[serde(default)]
     pub inputs: BTreeMap<String, FieldSpec>,
+    /// Each output's `value` is a single `{{input_name}}` placeholder (not a
+    /// general expression — see
+    /// `docs/decisions/0018-component-outputs-and-events.md`) relabeling one
+    /// of this component's own declared `inputs` for a parent's consumption
+    /// via a composed sibling slot's `${slot.output}` reference
+    /// (`crates/omni-web-adapter/src/lib.rs::render_component`).
     #[serde(default)]
-    pub outputs: BTreeMap<String, FieldSpec>,
+    pub outputs: BTreeMap<String, OutputSpec>,
+    /// A declared event contract: build-time-validated, emitted as a real
+    /// `data-omni-event="name"` attribute wherever a template writes
+    /// `{{on:name}}` — not wired to any runtime behavior, since this
+    /// adapter has no JavaScript execution engine (see ADR 0018 and
+    /// ADR 0003). `payload` documents the event's shape; it is not
+    /// validated at runtime because no runtime reads it.
     #[serde(default)]
-    pub events: BTreeMap<String, serde_json::Value>,
+    pub events: BTreeMap<String, EventSpec>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -69,6 +81,21 @@ pub struct FieldSpec {
     pub required: bool,
     #[serde(default)]
     pub default: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OutputSpec {
+    #[serde(rename = "type")]
+    pub field_type: FieldType,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct EventSpec {
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub payload: BTreeMap<String, FieldSpec>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,7 +116,11 @@ pub struct ComponentImplementation {
 /// into this slot (must also appear in this manifest's `dependencies` — see
 /// `components.rs::discover_components`); `inputs` are passed to that child
 /// the same way a webapp manifest's `root.inputs` are passed to a root
-/// component.
+/// component. A string input value of the exact form `${other_slot.output}`
+/// is resolved against a *sibling* slot's declared output (see ADR 0018)
+/// instead of being passed through literally — `crates/omni-web-adapter/
+/// src/lib.rs::render_component` renders sibling slots in dependency order
+/// and detects cycles among these references.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ComposeSlot {
     pub component: String,

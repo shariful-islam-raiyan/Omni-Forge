@@ -99,6 +99,8 @@ jobs:
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
           cd ../hello-fullstack
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
+          cd ../component-contracts-demo
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
           cd ../navbar-demo
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
 
@@ -197,6 +199,17 @@ jobs:
           test -f dist/backend/run-config.json
           test -f dist/backend/output.txt
           test -f dist/build-report.json
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
+
+      - name: Build the component-contracts-demo example and verify artifacts (outputs + events, ADR 0018)
+        shell: bash
+        run: |
+          cd examples/component-contracts-demo
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- build web
+          test -f dist/web/index.html
+          grep -q 'class="badge"' dist/web/index.html
+          grep -q 'Currently showing: Featured' dist/web/index.html
+          grep -q 'data-omni-event="click"' dist/web/index.html
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 
       - name: Build the navbar-demo example (component composition) and verify artifacts

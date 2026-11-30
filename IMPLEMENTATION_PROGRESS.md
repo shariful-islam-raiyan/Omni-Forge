@@ -127,6 +127,105 @@ this milestone; the delta is exactly the 3 new tests above).
 see `IMPLEMENTATION_STATUS.md`'s test-baseline note on why; unrelated to
 this fix).
 
+### Milestone: component outputs, sibling output references, and a real event-attribute contract
+Addressed the assignment's explicit "component outputs and events remain
+unconsumed" callout. Designed and implemented against the exact same
+bounded-substitution bar ADR 0003/0010 already set — no new execution
+model. Outputs: `interface.outputs.<name>.value` must be exactly one
+`{{input_name}}` placeholder naming a declared input (validated in
+`components.rs::discover_components`, new helper
+`extract_single_placeholder`, `E-COMPONENT-OUTPUT-INVALID-REFERENCE`).
+Sibling output references: a composed slot's `inputs` may contain
+`${other_slot.output}`; `render_component` now computes each
+component's own outputs right after input validation, topologically
+orders sibling slots via a new `order_compose_slots` (real DFS, cycle
+detection → `E-WEB-COMPOSE-OUTPUT-CYCLE`, dangling reference →
+`E-WEB-COMPOSE-OUTPUT-NOT-FOUND`) before rendering any of them, and
+returns a new `RenderedComponent { html, outputs }` instead of a bare
+`String` so a grandparent can keep consuming further up the tree. Events:
+`interface.events` + `{{on:name}}` in a template expands to a real
+`data-omni-event="name"` attribute — implemented by seeding the
+*existing* `values`/`declared` maps `template.rs` already uses, with
+zero changes to `template.rs` itself; an undeclared event name is caught
+by that module's pre-existing "undeclared placeholder" check.
+
+Added `examples/component-contracts-demo` (`ui.badge` → output →
+`ui.caption`'s input; `ui.button`'s declared `click` event), verified
+against the real compiled CLI: `omni build web` → the real
+`dist/web/index.html` contains `<p class="caption">Currently showing:
+Featured</p>` (proving the cross-slot output flow) and `<button
+class="refresh" data-omni-event="click">Refresh</button>` (proving the
+event attribute). Found and fixed one real authoring mistake while
+building the example: the page template initially nested a full
+`<!doctype html>` document inside the adapter's own HTML shell (templates
+are body fragments only, per `examples/hello-web`'s own convention) —
+caught by actually running the build and reading the output, not by
+inspection alone.
+
+Added 4 tests to `crates/omni-core/src/components.rs` (output-value
+validation, `extract_single_placeholder` unit test) and 5 to
+`crates/omni-web-adapter/tests/compile.rs` — notably
+`a_sibling_slot_can_reference_another_slots_declared_output`, which
+deliberately names the dependent slot `a_caption` and the depended-on
+slot `z_badge` so plain `BTreeMap` alphabetical iteration would visit
+the dependent slot first if the topological sort weren't real; all pass.
+Added [ADR 0018](docs/decisions/0018-component-outputs-and-events.md),
+stating explicitly what this is *not* (no JS execution, no runtime
+payload validation, no versioned component registry) in the same breath
+as what it is, consistent with this project's documentation culture.
+
+Verification: `cargo build --workspace` / `cargo fmt --all -- --check` /
+`cargo clippy --workspace --all-targets --all-features -- -D warnings`
+all clean. `cargo test --workspace`: 208 passing, 0 failed (199 before
+this milestone). `bash scripts/verify.sh`: all checks passed, including
+the new example's build-and-grep check.
+
+### Milestone: CI investigation — commit `ee3a514`
+The assignment explicitly requires observing real CI results, not
+assuming them. This environment has no `gh` CLI and no credentials, so
+used the GitHub REST API directly through the `WebFetch` tool (which
+proxies through different infrastructure than this sandbox's own
+outbound network, which turned out to matter — see below) against
+`api.github.com/repos/.../actions/runs`, `.../jobs`, and
+`.../check-runs/{id}/annotations` — all public, unauthenticated
+endpoints for this public repository.
+
+**Finding**: CI has genuinely been running on every push since at least
+commit `1e564f9`, and has **failed** the shared `fmt, clippy, test,
+build` job's "Unit + integration tests" step on `ubuntu-latest` and/or
+`macos-latest` on *every single run checked*, including runs triggered
+by commits made earlier in this very session (the symlink-escape fix,
+the `rust-backend` adapter). This directly contradicts the prior
+session's "configured, not yet observed to run" framing — it was
+observable, it simply wasn't checked. `fmt`/`clippy`/toolchain-install
+steps all pass; only the actual `cargo test --workspace` run fails, with
+no detail beyond GitHub's generic "Process completed with exit code
+101" exit-code annotation (Rust's own "at least one test failed" exit
+code). Raw job logs need authentication (`/actions/jobs/{id}/logs`
+returned 403 even for this public repo), so the specific failing test
+name is not yet known.
+
+Installed GitHub CLI (`winget install --id GitHub.cli -e --silent`,
+official publisher) for reliable future access — `gh` itself works but
+needs `gh auth login` (interactive OAuth/device-code flow), which only
+the user can run; asked them to, via `! gh auth login`, pending at last
+check. Also hit the unauthenticated public API's own rate limit
+mid-investigation (a 403 from `WebFetch` itself, distinct from the
+log-access 403), confirming `gh` auth is worth having regardless of this
+specific investigation.
+
+As an interim, pushed a diagnostic-only `ci.yml` change: the "Unit +
+integration tests" step now tees `cargo test --workspace`'s output,
+and — only on failure — extracts the real `failures:` section and any
+`panicked at` lines, re-emitting them as `::error::` workflow-command
+annotations, which **do** show up via the public, unauthenticated
+`check-runs/{id}/annotations` endpoint (confirmed working for the
+generic exit-code annotation already). Validated as syntactically
+correct YAML via this project's own `serde_yaml` dependency (temporary
+test, removed after confirming) before pushing. This is explicitly
+temporary and will be reverted once the real failing test is identified
+and fixed — tracked as this session's top-priority next task.
+
 ## In progress / next up
 
 - **Go toolchain installation attempt**, via

@@ -191,6 +191,99 @@ after confirming) — same honest caveat as the prior CI-matrix-expansion
 entry above: this is **not** evidence the workflow actually runs
 correctly on GitHub's runners, only that it parses.
 
+## Continuation session (2026-11-30): CI investigation
+
+Exact API calls made (via `WebFetch`, all public/unauthenticated):
+
+```
+GET https://api.github.com/repos/shariful-islam-raiyan/Omni-Forge/actions/runs?per_page=10
+GET https://api.github.com/repos/shariful-islam-raiyan/Omni-Forge/actions/runs/{id}
+GET https://api.github.com/repos/shariful-islam-raiyan/Omni-Forge/actions/runs/{id}/jobs
+GET https://api.github.com/repos/shariful-islam-raiyan/Omni-Forge/commits/{sha}/check-runs
+GET https://api.github.com/repos/shariful-islam-raiyan/Omni-Forge/check-runs/{id}/annotations
+```
+
+Result: every run from commit `1e564f9` through `d3f23e7` (this
+session's own symlink-fix commit) showed `conclusion: failure` on the
+shared test job, specifically at the "Unit + integration tests" step —
+confirmed by listing that job's steps directly and seeing
+`"Unit + integration tests": "failure"` with every subsequent step
+`"skipped"`. Attempted `GET .../actions/jobs/{id}/logs` for the raw log
+text: **403 Forbidden**, confirmed twice — authentication is required
+even for this public repository's raw logs. `check-runs/{id}/annotations`
+for that job returned only the generic "Process completed with exit
+code 101" annotation plus two unrelated warnings (Node 20 deprecation,
+a harmless missing-`go.sum` cache-key warning) — no per-test detail,
+because this project's `ci.yml` has no problem-matcher registered for
+Rust test output.
+
+```
+command -v gh          # exit 1 -- confirmed not installed
+winget install --id GitHub.cli -e --silent --accept-package-agreements --accept-source-agreements
+  → Successfully installed
+gh --version            → gh version 2.106.0
+gh auth status          → "You are not logged into any GitHub hosts."
+```
+
+Asked the user to run `gh auth login` interactively; not yet completed
+as of this update.
+
+Pushed a diagnostic-only `ci.yml` change (commit `ee3a514`) that
+re-emits `cargo test --workspace`'s real failure section as `::error::`
+annotations on failure. Validated as syntactically correct YAML the
+same way every prior `ci.yml` edit in this session was (a temporary
+`serde_yaml`-based test, removed after confirming):
+
+```
+cargo test -p omni-core __tmp_validate_ci_yaml -- --nocapture
+  → test __tmp_validate_ci_yaml::__tmp_validate_ci_yaml ... ok
+```
+
+**Not yet done**: fetching the new diagnostic run's annotations to read
+the actual failing test name — blocked on `gh auth login` completing or
+the public API's rate limit (hit once, a 403 distinct from the
+log-access 403) resetting.
+
+## Continuation session (2026-11-30): component outputs and events
+
+```
+cargo build --workspace                                               # clean
+cargo fmt --all -- --check                                            # clean
+cargo clippy --workspace --all-targets --all-features -- -D warnings  # clean
+cargo test --workspace                                                # 208 passing, 0 failed
+bash scripts/verify.sh                                                # all checks passed
+```
+
+Targeted runs:
+
+```
+cargo test -p omni-core components::
+```
+→ 7 tests ok, including the 4 new output-validation tests.
+
+```
+cargo test -p omni-web-adapter --test compile
+```
+→ 12 tests ok, including the 5 new output-reference/cycle/event tests —
+notably `a_sibling_slot_can_reference_another_slots_declared_output` and
+`a_cycle_of_sibling_output_references_is_rejected` both passed for real
+(not skipped).
+
+Manual end-to-end verification against the real compiled CLI, reading
+the actual output HTML (not just test assertions):
+
+```
+cd examples/component-contracts-demo
+omni check       → target 'web': OK
+omni build web   → target 'web': SUCCESS (3 artifact(s))
+cat dist/web/index.html
+```
+→ contains `<span class="badge">Featured</span>`,
+`<p class="caption">Currently showing: Featured</p>` (the sibling
+output-reference flow), and
+`<button class="refresh" data-omni-event="click">Refresh</button>` (the
+event attribute) — exactly as designed, inspected directly.
+
 ## GitHub synchronization, each milestone
 
 | Commit | `git rev-parse HEAD` after push | `git rev-parse origin/main` | Match |
@@ -201,8 +294,18 @@ correctly on GitHub's runners, only that it parses.
 | `bab936d` | `bab936dee3a63be1c46ce3cd5243114ef341e487` | same | Yes |
 | `4154727` | `4154727d3ece7939add6cfcebbd84a946f256453` | same | Yes |
 | `aaae489` | `aaae489973bcb24dd73a729ddee35b9c7615c3ba` | same | Yes |
+| `d3f23e7` | `d3f23e7b4d074eb300974e0c9d8b1eab57ad9e7f` | same | Yes |
+| `7a5254a` | `7a5254a7829d5e2df365dca0c8d0e80c0a0ad6d2` | same | Yes |
+| `ee3a514` | confirmed pushed | same | Yes |
 
 ## What "verified" does NOT mean here
+
+- **As of this update, this project's CI is observed to genuinely fail
+  on `ubuntu-latest`/`macos-latest` for every recent commit — see the "CI
+  investigation" entries above and in `IMPLEMENTATION_STATUS.md`.** Every
+  "Windows verified; macOS/Linux unverified" statement anywhere in this
+  project's docs should be read as "may not actually work on macOS/Linux
+  at all," not merely "untested," until that investigation concludes.
 
 - No macOS/Linux machine has run any of this; every "Windows verified"
   claim in `README.md`/`docs/roadmap.md` means exactly that and no more.

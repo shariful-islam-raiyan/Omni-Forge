@@ -1,0 +1,20 @@
+schema: omniforge.dev/component/v1
+
+name: ui.badge
+version: 1.0.0
+kind: ui
+
+interface:
+  inputs:
+    label:
+      type: string
+      required: true
+  outputs:
+    shown_label:
+      type: string
+      value: "{{label}}"
+
+implementations:
+  web:
+    adapter: web-static
+    source: ./badge.html.tmpl

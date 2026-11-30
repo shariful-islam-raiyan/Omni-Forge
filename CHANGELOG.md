@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased — Component outputs and sibling output references, plus a real event-attribute contract
+
+- **Component outputs are now real, not just schema-accepted.** An
+  output's `value` must be exactly one `{{input_name}}` placeholder
+  relabeling one of the component's own declared inputs (validated in
+  `crates/omni-core/src/components.rs`, `E-COMPONENT-OUTPUT-INVALID-REFERENCE`
+  for anything else).
+- **A composed sibling slot can now consume another slot's output.** A
+  slot's `inputs` may reference `${other_slot.output}`; `omni-web-adapter`
+  renders sibling slots in dependency order (`order_compose_slots`, a
+  real topological sort with cycle detection —
+  `E-WEB-COMPOSE-OUTPUT-CYCLE` — and dangling-reference rejection —
+  `E-WEB-COMPOSE-OUTPUT-NOT-FOUND`). Proven with a test using slot names
+  chosen so plain alphabetical order would get the dependency backwards.
+- **Component events are now a real, validated markup contract.** A
+  declared event (`interface.events`) can be written as `{{on:name}}` in
+  a template, expanding to a real `data-omni-event="name"` HTML
+  attribute — needed zero changes to `template.rs`'s renderer. Using an
+  undeclared event name fails the build via the pre-existing "undeclared
+  placeholder" check. Explicitly **not** wired to any JS behavior — there
+  is no JavaScript execution engine in this adapter, and this milestone
+  does not add one.
+- New example: `examples/component-contracts-demo`, proving both
+  mechanisms together against the real compiled CLI (inspected the real
+  built HTML, not just test assertions). See
+  [ADR 0018](docs/decisions/0018-component-outputs-and-events.md).
+- `cargo test --workspace`: 208 passing (199 before this milestone — 4
+  new tests in `omni-core`, 5 new in `omni-web-adapter`).
+  `scripts/verify.sh`/`ci.yml` extended with a real build-and-grep check
+  of the new example.
+
 ## Unreleased — A real `rust-backend` adapter: Rust compiling to a native executable
 
 - **New adapter: `rust-backend`.** Same architecture as `go-backend`

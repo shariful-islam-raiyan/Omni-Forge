@@ -210,7 +210,8 @@ resource this project doesn't have yet.
 | API contract format + validation | Implemented | A **custom** format (not OpenAPI — see below), with build-time validation and reusable request/response validators |
 | Full-stack example (web ↔ backend over a declared contract) | Implemented | `examples/hello-fullstack`, checked at the HTTP, process-lifecycle, and real-browser levels |
 | Local build cache | Implemented | Content-addressed, scoped (see [docs/caching.md](docs/caching.md)) |
-| Component composition (one component's rendered output embedded in another's) | Implemented | `composes` in `component.yaml`; `web-static` only; see [ADR 0010](docs/decisions/0010-component-composition-via-slots.md) and `examples/navbar-demo`. A slot's inputs are static, not interpolated from the parent's own inputs — see that ADR's Consequences |
+| Component composition (one component's rendered output embedded in another's) | Implemented | `composes` in `component.yaml`; `web-static` only; see [ADR 0010](docs/decisions/0010-component-composition-via-slots.md) and `examples/navbar-demo` |
+| Component outputs + sibling output references + events | Implemented | An output relabels one declared input (`{{input_name}}`, validated); a composed sibling slot may consume it via `${slot.output}`, resolved in dependency order with real cycle detection; a declared event becomes a real `data-omni-event="name"` attribute via `{{on:name}}` — not wired to any behavior, since there's no JS runtime. See [ADR 0018](docs/decisions/0018-component-outputs-and-events.md) and `examples/component-contracts-demo` |
 | SEO foundations (metadata, canonical, Open Graph, `robots.txt`, `sitemap.xml`, minimal JSON-LD, `omni seo check`/`report`) | Implemented | Honestly scoped to `web-static`'s real one-page output — see [ADR 0014](docs/decisions/0014-seo-foundations.md) and [docs/seo.md](docs/seo.md) |
 | `omni test` | Partial | Reports honestly that no adapter implements the `test` operation yet — never fakes a pass |
 | Parallel build scheduling across targets | Implemented | `omni.yaml`'s `build.parallel: true` builds independent targets concurrently (one OS thread each); default stays `false` (sequential, unchanged). Does not parallelize within one target's own component graph yet |
@@ -365,6 +366,10 @@ examples/navbar-demo/      Component composition: a ui.page component
                             embeds a reusable ui.navbar component's
                             rendered output via 'composes' — see its
                             README and ADR 0010.
+examples/component-contracts-demo/ Component outputs consumed by a
+                            sibling composed slot via '${slot.output}',
+                            plus a declared event emitted as a real
+                            data-omni-event attribute — see ADR 0018.
 examples/hello-android/    A real, buildable Android app (one Activity,
                             one TextView) via the android-gradle adapter
                             — see its README and ADR 0011.
@@ -504,6 +509,12 @@ walkthrough of the first four:
   composition: a `ui.page` component embeds a separately-authored,
   reusable `ui.navbar` component's rendered output via `composes` — see
   [ADR 0010](docs/decisions/0010-component-composition-via-slots.md).
+- [`examples/component-contracts-demo`](examples/component-contracts-demo)
+  — a `ui.badge` component's declared output flows into a sibling
+  `ui.caption` component's input via `${badge.shown_label}`, and a
+  `ui.button` component's declared `click` event comes out as a real
+  `data-omni-event="click"` attribute — see
+  [ADR 0018](docs/decisions/0018-component-outputs-and-events.md).
 - [`examples/hello-android`](examples/hello-android) — the `android-gradle`
   adapter; `omni build android` really invokes Gradle — see
   [Android walkthrough](#android-walkthrough-a-real-built-apk) below.
@@ -682,7 +693,13 @@ something it didn't declare support for. A component may also declare
 rendered, already-escaped output, letting components like a navbar or
 footer be written once and embedded inside others — see
 [ADR 0010](docs/decisions/0010-component-composition-via-slots.md) and
-[`examples/navbar-demo`](examples/navbar-demo).
+[`examples/navbar-demo`](examples/navbar-demo). A component may also
+declare `outputs` (a single `{{input_name}}` relabeling of one of its own
+inputs) and `events` (emitted as a real `data-omni-event="name"`
+attribute wherever a template writes `{{on:name}}`); a composed sibling
+slot's `inputs` may consume another slot's output via `${slot.output}` —
+see [ADR 0018](docs/decisions/0018-component-outputs-and-events.md) and
+[`examples/component-contracts-demo`](examples/component-contracts-demo).
 
 An **API contract** (`api-contract.json`) is a small, custom,
 OpenAPI-*inspired* document — paths, HTTP methods, request/response
@@ -721,7 +738,7 @@ development and production behavior.
 
 ```sh
 cargo build --workspace
-cargo test --workspace      # 199 tests: unit + integration + adapter conformance + dev-process lifecycle + composition + node-backend + typescript-backend + go-backend + rust-backend + windows-desktop + parallel-build + seo + adapter-validate + android-gradle (real Gradle build skipped unless OMNIFORGE_RUN_ANDROID_E2E=1 — see ADR 0011)
+cargo test --workspace      # 208 tests: unit + integration + adapter conformance + dev-process lifecycle + composition + component outputs/events + node-backend + typescript-backend + go-backend + rust-backend + windows-desktop + parallel-build + seo + adapter-validate + android-gradle (real Gradle build skipped unless OMNIFORGE_RUN_ANDROID_E2E=1 — see ADR 0011)
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 bash scripts/verify.sh      # all of the above, plus end-to-end builds of all three examples

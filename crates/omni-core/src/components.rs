@@ -11,6 +11,22 @@ use std::path::Path;
 
 pub const COMPONENT_FILE_NAME: &str = "component.yaml";
 
+/// If `value` is exactly `{{identifier}}` (optionally with surrounding
+/// whitespace inside the braces, matching `template.rs`'s own trimming),
+/// returns `identifier`. Returns `None` for anything else — no surrounding
+/// text, no multiple placeholders, no empty name. Used to validate that an
+/// output's `value` is a single relabeling of a declared input, not a
+/// general expression.
+pub fn extract_single_placeholder(value: &str) -> Option<&str> {
+    let inner = value.strip_prefix("{{")?.strip_suffix("}}")?;
+    let trimmed = inner.trim();
+    if trimmed.is_empty() || trimmed.contains("{{") || trimmed.contains("}}") {
+        None
+    } else {
+        Some(trimmed)
+    }
+}
+
 /// Discovers every `component.yaml` directly under immediate subdirectories
 /// of `components_dir_rel` (resolved safely against `project_root`),
 /// validates each against the schema, and checks for duplicate names.
@@ -199,6 +215,35 @@ pub fn discover_components(
             continue;
         }
 
+        // Each declared output's `value` must be a single `{{input_name}}`
+        // placeholder naming one of this component's own declared inputs —
+        // not a general expression (see ADR 0018). This is deliberately
+        // the same bar ADR 0003 set for templates: a fixed, bounded
+        // substitution, never a string that gets evaluated.
+        let mut output_invalid = false;
+        for (output_name, spec) in &manifest.interface.outputs {
+            match extract_single_placeholder(&spec.value) {
+                Some(input_name) if manifest.interface.inputs.contains_key(input_name) => {}
+                _ => {
+                    diags.push(
+                        Diagnostic::error(
+                            "E-COMPONENT-OUTPUT-INVALID-REFERENCE",
+                            format!(
+                                "output '{output_name}' on component '{}' has value '{}', which must be exactly '{{{{input_name}}}}' naming one of this component's own declared inputs",
+                                manifest.name, spec.value
+                            ),
+                        )
+                        .with_file(manifest_path.display().to_string())
+                        .with_component(manifest.name.clone()),
+                    );
+                    output_invalid = true;
+                }
+            }
+        }
+        if output_invalid {
+            continue;
+        }
+
         if let Some(existing) = seen_names.get(&manifest.name) {
             diags.push(
                 Diagnostic::error(
@@ -330,5 +375,120 @@ implementations:
         assert!(!diags.has_errors(), "{:?}", diags.items());
         assert_eq!(manifests.len(), 1);
         assert_eq!(manifests[0].composes["nav"].component, "ui.navbar");
+    }
+
+    #[test]
+    fn output_relabeling_a_declared_input_is_accepted() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        write_component(
+            &root,
+            "ui.greeting",
+            r#"
+schema: omniforge.dev/component/v1
+name: ui.greeting
+version: 1.0.0
+kind: ui
+interface:
+  inputs:
+    name:
+      type: string
+      required: false
+      default: "world"
+  outputs:
+    greeted_name:
+      type: string
+      value: "{{name}}"
+implementations:
+  web:
+    adapter: web-static
+    source: ./greeting.html.tmpl
+"#,
+        );
+        let (manifests, diags) = discover_components(&root, "lib/components").unwrap();
+        assert!(!diags.has_errors(), "{:?}", diags.items());
+        assert_eq!(manifests.len(), 1);
+        assert_eq!(
+            manifests[0].interface.outputs["greeted_name"].value,
+            "{{name}}"
+        );
+    }
+
+    #[test]
+    fn output_referencing_an_undeclared_input_is_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        write_component(
+            &root,
+            "ui.greeting",
+            r#"
+schema: omniforge.dev/component/v1
+name: ui.greeting
+version: 1.0.0
+kind: ui
+interface:
+  inputs: {}
+  outputs:
+    greeted_name:
+      type: string
+      value: "{{nonexistent}}"
+implementations:
+  web:
+    adapter: web-static
+    source: ./greeting.html.tmpl
+"#,
+        );
+        let (manifests, diags) = discover_components(&root, "lib/components").unwrap();
+        assert!(manifests.is_empty());
+        assert!(diags
+            .items()
+            .iter()
+            .any(|d| d.code == "E-COMPONENT-OUTPUT-INVALID-REFERENCE"));
+    }
+
+    #[test]
+    fn output_with_a_non_placeholder_value_is_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        write_component(
+            &root,
+            "ui.greeting",
+            r#"
+schema: omniforge.dev/component/v1
+name: ui.greeting
+version: 1.0.0
+kind: ui
+interface:
+  inputs:
+    name:
+      type: string
+      required: false
+  outputs:
+    greeted_name:
+      type: string
+      value: "hello {{name}}"
+implementations:
+  web:
+    adapter: web-static
+    source: ./greeting.html.tmpl
+"#,
+        );
+        let (manifests, diags) = discover_components(&root, "lib/components").unwrap();
+        assert!(manifests.is_empty());
+        assert!(diags
+            .items()
+            .iter()
+            .any(|d| d.code == "E-COMPONENT-OUTPUT-INVALID-REFERENCE"));
+    }
+
+    #[test]
+    fn extract_single_placeholder_accepts_exactly_one_trimmed_placeholder() {
+        assert_eq!(extract_single_placeholder("{{name}}"), Some("name"));
+        assert_eq!(extract_single_placeholder("{{ name }}"), Some("name"));
+        assert_eq!(extract_single_placeholder("hello {{name}}"), None);
+        assert_eq!(extract_single_placeholder("{{name}} world"), None);
+        assert_eq!(extract_single_placeholder("{{a}}{{b}}"), None);
+        assert_eq!(extract_single_placeholder("plain text"), None);
+        assert_eq!(extract_single_placeholder("{{}}"), None);
     }
 }

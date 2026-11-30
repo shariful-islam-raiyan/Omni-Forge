@@ -45,11 +45,11 @@
         },
         "outputs": {
           "type": "object",
-          "additionalProperties": { "$ref": "#/definitions/field" }
+          "additionalProperties": { "$ref": "#/definitions/outputField" }
         },
         "events": {
           "type": "object",
-          "additionalProperties": { "type": "object" }
+          "additionalProperties": { "$ref": "#/definitions/event" }
         }
       }
     },
@@ -76,6 +76,26 @@
         "type": { "type": "string", "enum": ["string", "boolean", "number"] },
         "required": { "type": "boolean" },
         "default": {}
+      }
+    },
+    "outputField": {
+      "type": "object",
+      "required": ["type", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["string", "boolean", "number"] },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/field" }
+        }
       }
     }
   }

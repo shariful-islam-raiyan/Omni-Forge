@@ -22,10 +22,113 @@ pub use manifest::{PublicAssets, RootRef, SeoConfig, WebAppManifest};
 use omni_adapter_api::{Adapter, Artifact, BuildContext, CompileOutput};
 use omni_core::diagnostics::{Diagnostic, Diagnostics};
 use omni_core::spec::adapter::AdapterManifest;
+use omni_core::spec::component::ComposeSlot;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::sync::OnceLock;
+
+/// The result of rendering one component: its HTML fragment plus its
+/// declared outputs' computed (raw, not HTML-escaped) values, so a parent
+/// that composed this component as a sibling slot can pass them to another
+/// sibling via `${slot.output}` — see ADR 0018.
+struct RenderedComponent {
+    html: String,
+    outputs: BTreeMap<String, String>,
+}
+
+/// Parses a composed slot input value of the exact form `${slot.output}`.
+/// Anything else (no surrounding text allowed, same bounded-substitution
+/// bar as `{{field}}` placeholders) returns `None`, meaning "treat this as
+/// a literal value" — not an error by itself; an actually-dangling
+/// reference is caught by the caller once it knows whether `slot` is a
+/// real sibling.
+fn parse_output_reference(value: &str) -> Option<(&str, &str)> {
+    let inner = value.strip_prefix("${")?.strip_suffix('}')?;
+    let (slot, output) = inner.split_once('.')?;
+    if slot.is_empty() || output.is_empty() {
+        None
+    } else {
+        Some((slot, output))
+    }
+}
+
+/// Topologically orders `composes`'s slots so that if slot B's `inputs`
+/// references sibling slot A's output (`${A.out}`), A is rendered (and its
+/// outputs computed) before B. Returns `None` (after pushing a diagnostic)
+/// if these references among sibling slots form a cycle.
+fn order_compose_slots(
+    composes: &BTreeMap<String, ComposeSlot>,
+    component_name: &str,
+    diags: &mut Diagnostics,
+) -> Option<Vec<String>> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Mark {
+        Unvisited,
+        InProgress,
+        Done,
+    }
+
+    fn visit(
+        node: &str,
+        composes: &BTreeMap<String, ComposeSlot>,
+        marks: &mut BTreeMap<String, Mark>,
+        order: &mut Vec<String>,
+        path: &mut Vec<String>,
+    ) -> Result<(), Vec<String>> {
+        match marks.get(node).copied() {
+            Some(Mark::Done) | None => return Ok(()),
+            Some(Mark::InProgress) => {
+                let mut cycle = path.clone();
+                cycle.push(node.to_string());
+                return Err(cycle);
+            }
+            Some(Mark::Unvisited) => {}
+        }
+        marks.insert(node.to_string(), Mark::InProgress);
+        path.push(node.to_string());
+        if let Some(compose) = composes.get(node) {
+            for value in compose.inputs.values() {
+                if let Value::String(s) = value {
+                    if let Some((ref_slot, _)) = parse_output_reference(s) {
+                        if composes.contains_key(ref_slot) {
+                            visit(ref_slot, composes, marks, order, path)?;
+                        }
+                    }
+                }
+            }
+        }
+        path.pop();
+        marks.insert(node.to_string(), Mark::Done);
+        order.push(node.to_string());
+        Ok(())
+    }
+
+    let mut marks: BTreeMap<String, Mark> = composes
+        .keys()
+        .map(|k| (k.clone(), Mark::Unvisited))
+        .collect();
+    let mut order: Vec<String> = Vec::new();
+    let mut path: Vec<String> = Vec::new();
+
+    for slot in composes.keys() {
+        if let Err(cycle) = visit(slot, composes, &mut marks, &mut order, &mut path) {
+            diags.push(
+                Diagnostic::error(
+                    "E-WEB-COMPOSE-OUTPUT-CYCLE",
+                    format!(
+                        "composition output-reference cycle detected on component '{component_name}': {}",
+                        cycle.join(" -> ")
+                    ),
+                )
+                .with_component(component_name.to_string())
+                .with_target("web"),
+            );
+            return None;
+        }
+    }
+    Some(order)
+}
 
 const ADAPTER_MANIFEST_SRC: &str = include_str!("../../../adapters/web-static/adapter.yaml");
 
@@ -188,7 +291,7 @@ impl WebStaticAdapter {
         input_overrides: &BTreeMap<String, Value>,
         diags: &mut Diagnostics,
         stack: &mut Vec<String>,
-    ) -> Option<String> {
+    ) -> Option<RenderedComponent> {
         if stack.iter().any(|n| n == component_name) {
             diags.push(
                 Diagnostic::error(
@@ -249,7 +352,7 @@ impl WebStaticAdapter {
             .keys()
             .cloned()
             .collect();
-        let declared: BTreeSet<String> = declared_inputs
+        let mut declared: BTreeSet<String> = declared_inputs
             .iter()
             .cloned()
             .chain(component_manifest.composes.keys().cloned())
@@ -293,13 +396,80 @@ impl WebStaticAdapter {
             return None;
         }
 
+        // Each declared output is a single `{{input_name}}` relabeling of
+        // one of this component's own inputs (validated in
+        // `components.rs`) — computed from the *raw* value, since
+        // `SlotValue::Escaped` stores it unescaped until `template::render`
+        // actually substitutes it; re-escaping happens wherever the
+        // output ends up being used, exactly like any other input.
+        let mut computed_outputs: BTreeMap<String, String> = BTreeMap::new();
+        for (output_name, spec) in &component_manifest.interface.outputs {
+            if let Some(input_name) = omni_core::components::extract_single_placeholder(&spec.value)
+            {
+                let raw = match values.get(input_name) {
+                    Some(template::SlotValue::Escaped(s)) => s.clone(),
+                    Some(template::SlotValue::Raw(s)) => s.clone(),
+                    None => String::new(),
+                };
+                computed_outputs.insert(output_name.clone(), raw);
+            }
+        }
+
         stack.push(component_name.to_string());
-        for (slot, compose) in &component_manifest.composes {
-            let child_html =
-                self.render_component(ctx, &compose.component, &compose.inputs, diags, stack);
-            match child_html {
-                Some(html) => {
-                    values.insert(slot.clone(), template::SlotValue::Raw(html));
+        let Some(slot_order) =
+            order_compose_slots(&component_manifest.composes, component_name, diags)
+        else {
+            stack.pop();
+            return None;
+        };
+
+        let mut sibling_outputs: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+        for slot in &slot_order {
+            let compose = &component_manifest.composes[slot];
+
+            let mut resolved_inputs: BTreeMap<String, Value> = BTreeMap::new();
+            let mut reference_failed = false;
+            for (key, raw_value) in &compose.inputs {
+                if let Value::String(s) = raw_value {
+                    if let Some((ref_slot, ref_output)) = parse_output_reference(s) {
+                        match sibling_outputs
+                            .get(ref_slot)
+                            .and_then(|o| o.get(ref_output))
+                        {
+                            Some(resolved) => {
+                                resolved_inputs
+                                    .insert(key.clone(), Value::String(resolved.clone()));
+                            }
+                            None => {
+                                diags.push(
+                                    Diagnostic::error(
+                                        "E-WEB-COMPOSE-OUTPUT-NOT-FOUND",
+                                        format!(
+                                            "composition slot '{slot}' on component '{component_name}' references '${{{ref_slot}.{ref_output}}}', but slot '{ref_slot}' is not a sibling slot with that declared output"
+                                        ),
+                                    )
+                                    .with_component(component_name.to_string())
+                                    .with_target("web"),
+                                );
+                                reference_failed = true;
+                            }
+                        }
+                        continue;
+                    }
+                }
+                resolved_inputs.insert(key.clone(), raw_value.clone());
+            }
+            if reference_failed {
+                stack.pop();
+                return None;
+            }
+
+            let child =
+                self.render_component(ctx, &compose.component, &resolved_inputs, diags, stack);
+            match child {
+                Some(rendered) => {
+                    values.insert(slot.clone(), template::SlotValue::Raw(rendered.html));
+                    sibling_outputs.insert(slot.clone(), rendered.outputs);
                 }
                 None => {
                     stack.pop();
@@ -308,6 +478,25 @@ impl WebStaticAdapter {
             }
         }
         stack.pop();
+
+        // Each declared event becomes an `on:<name>` placeholder whose
+        // value is a fixed, trusted string built only from this
+        // component's own already-schema-validated event name — never
+        // from input/request data — so a template can write
+        // `{{on:click}}` and get a real, inspectable
+        // `data-omni-event="click"` attribute. Using an undeclared event
+        // name is naturally caught by `template::render`'s existing
+        // "undeclared placeholder" check, with no new mechanism needed.
+        // This is a build-time-validated markup *contract*, not wired to
+        // any runtime behavior — see ADR 0018.
+        for event_name in component_manifest.interface.events.keys() {
+            let key = format!("on:{event_name}");
+            declared.insert(key.clone());
+            values.insert(
+                key,
+                template::SlotValue::Raw(format!("data-omni-event=\"{event_name}\"")),
+            );
+        }
 
         let implementation = match component_manifest.implementations.get("web") {
             Some(i) => i,
@@ -342,7 +531,10 @@ impl WebStaticAdapter {
         };
 
         match template::render(&template_src, &values, &declared) {
-            Ok(html) => Some(html),
+            Ok(html) => Some(RenderedComponent {
+                html,
+                outputs: computed_outputs,
+            }),
             Err(errors) => {
                 for e in errors {
                     diags.push(
@@ -435,13 +627,15 @@ impl WebStaticAdapter {
         }
 
         let mut stack: Vec<String> = Vec::new();
-        let fragment = self.render_component(
-            ctx,
-            &app.root.component,
-            &app.root.inputs,
-            diags,
-            &mut stack,
-        )?;
+        let fragment = self
+            .render_component(
+                ctx,
+                &app.root.component,
+                &app.root.inputs,
+                diags,
+                &mut stack,
+            )?
+            .html;
 
         // Verify every referenced public asset exists under <project>/public
         // before claiming success.

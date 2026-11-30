@@ -1,0 +1,16 @@
+schema: omniforge.dev/component/v1
+
+name: ui.caption
+version: 1.0.0
+kind: ui
+
+interface:
+  inputs:
+    text:
+      type: string
+      required: true
+
+implementations:
+  web:
+    adapter: web-static
+    source: ./caption.html.tmpl

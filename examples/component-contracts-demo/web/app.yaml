@@ -1,0 +1,6 @@
+schema: omniforge.dev/webapp/v1
+title: "Component contracts demo"
+root:
+  component: ui.page
+  inputs:
+    heading: "Component outputs and events, for real"

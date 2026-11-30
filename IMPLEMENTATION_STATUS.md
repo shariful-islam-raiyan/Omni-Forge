@@ -6,7 +6,7 @@ assignment. This file is a snapshot updated as milestones land — treat
 this file exists to make "what's done, what's next" visible without
 reconstructing it from git log.
 
-**Last updated:** 2026-11-30, after the `rust-backend` adapter.
+**Last updated:** 2026-11-30, after component outputs/events.
 
 ## Repository
 
@@ -28,6 +28,7 @@ reconstructing it from git log.
 | Java/Gradle/GCC/Clang/MSVC (standalone, not via Android Studio) | No | Not on PATH |
 | GnuCOBOL | No | Not installed |
 | Xcode / macOS / iOS toolchain | N/A | This machine is Windows; genuinely cannot be verified here |
+| GitHub CLI (`gh`) | **Yes, installed this session** | `winget install --id GitHub.cli`, official publisher; needs `gh auth login` (interactive, run by the user) before it's usable — see "CI investigation" below |
 
 ## Milestones completed this continuous-execution session
 
@@ -93,26 +94,80 @@ reconstructing it from git log.
     [ADR 0017](docs/decisions/0017-rust-backend-adapter.md),
     `examples/hello-rust`, and 8 new tests in
     `crates/omni-cli/tests/rust_backend_adapter.rs`.
+14. **CI investigation** (commit `ee3a514`) — used the GitHub REST API
+    directly (`gh` wasn't installed yet) to discover that CI has
+    genuinely been running on every push since at least `1e564f9`, and
+    **failing** every time on `ubuntu-latest` and/or `macos-latest`'s
+    shared test job — contradicting the prior "configured, not yet
+    observed to run" framing. Installed `gh` CLI via `winget` for
+    reliable future introspection (needs user-run `gh auth login`,
+    pending). Added a temporary diagnostic step to `ci.yml` that surfaces
+    the real failing test name via workflow-command annotations, since
+    raw log access needs auth this environment doesn't have.
+15. **Component outputs and sibling output references, plus a real
+    event-attribute contract** (commit pending) — see ADR 0018. Outputs
+    are a single `{{input_name}}` relabeling of a declared input,
+    validated in `components.rs`. A composed sibling slot's `inputs` may
+    reference another slot's output via `${slot.output}`, resolved in
+    real topological order with cycle detection
+    (`E-WEB-COMPOSE-OUTPUT-CYCLE`) and dangling-reference rejection
+    (`E-WEB-COMPOSE-OUTPUT-NOT-FOUND`) — proven with a test whose slot
+    names are chosen so alphabetical order would get the dependency
+    backwards. Events (`interface.events`) become a real
+    `data-omni-event="name"` attribute via `{{on:name}}` in a template,
+    needing zero changes to `template.rs` — explicitly *not* wired to any
+    runtime behavior, since this adapter has no JS execution engine.
+    `examples/component-contracts-demo` proves both against the real
+    compiled CLI.
 
 See `CHANGELOG.md` for full per-milestone detail and `docs/decisions/`
-(ADRs 0012–0017) for the design rationale behind each.
+(ADRs 0012–0018) for the design rationale behind each.
+
+## CI investigation (in progress)
+
+**This is a real, currently-open finding, not resolved yet.** The
+unauthenticated GitHub REST API (via `WebFetch`, since this environment
+has no `gh` auth and direct `curl` to the API is rate-limited from this
+sandbox's shared outbound IP) showed that `.github/workflows/ci.yml`'s
+shared `fmt, clippy, test, build` job has failed its "Unit + integration
+tests" step (`cargo test --workspace`) on `ubuntu-latest` and/or
+`macos-latest` on every observed run since commit `1e564f9` — including
+runs for commits in *this* session (the symlink fix, the rust-backend
+adapter). Windows passes every time (this is the only OS this project
+has ever locally tested against). The exact failing test is not yet
+identified: GitHub's own exit-code annotation gives no detail beyond
+"Process completed with exit code 101," and raw job logs require
+authentication this environment doesn't have. A diagnostic-only change
+(commit `ee3a514`) was pushed to surface the real failing test name via
+`::error::` workflow-command annotations, which `check-runs/{id}/annotations`
+exposes without needing log access — not yet observed (the resulting
+run's annotations haven't been fetched). `gh` CLI was installed
+(`winget install --id GitHub.cli`) for reliable future access once the
+user completes `gh auth login` (asked, pending at last check).
+**Every prior "Windows verified; macOS/Linux unverified" claim in this
+project's documentation needs re-reading in light of this: it may mean
+"actually broken on Linux/macOS," not merely "untested."**
 
 ## Test baseline
 
-`cargo test --workspace`: **199 passing, 0 failed** (8 new tests from the
-`rust-backend` adapter above; 191 before it, from the symlink/junction
-fix; 188 before that, which itself grew from 138 at the start of the
-prior session). `cargo fmt --all -- --check` and `cargo clippy
---workspace --all-targets --all-features -- -D warnings`: clean. `bash
-scripts/verify.sh`: passes end to end, including real builds of every
+`cargo test --workspace`: **208 passing, 0 failed** (5 new tests in
+`omni-web-adapter` + 4 new in `omni-core` from component outputs/events
+above; 199 before it, from the `rust-backend` adapter; 191 before that,
+from the symlink/junction fix; 188 before that, which itself grew from
+138 at the start of the prior session). `cargo fmt --all -- --check` and
+`cargo clippy --workspace --all-targets --all-features -- -D warnings`:
+clean on this machine (Windows) — **but see "CI investigation" above: a
+clean local Windows run is not evidence this suite passes on Linux/macOS,
+and there is now direct evidence it does not.** `bash scripts/verify.sh`:
+passes end to end on this machine, including real builds of every
 example (`hello-web` + `omni seo check`, `hello-backend`, `hello-node`,
 `hello-typescript`, `hello-go`, `hello-rust`, `hello-windows`,
-`hello-fullstack`, and `navbar-demo`; `hello-android` was skipped by
-`verify.sh` itself this run — "omni doctor reports the android-gradle
-toolchain is not available" in this particular shell session, an
-environment-detection difference from the Bash-tool shell used this
-session vs. the PowerShell session the Android adapter was originally
-verified in, not a regression in the adapter).
+`hello-fullstack`, `component-contracts-demo`, and `navbar-demo`;
+`hello-android` was skipped by `verify.sh` itself this session — "omni
+doctor reports the android-gradle toolchain is not available" in this
+particular shell session, an environment-detection difference from the
+Bash-tool shell used this session vs. the PowerShell session the Android
+adapter was originally verified in, not a regression in the adapter).
 
 ## Adapters now real and tested (8 total, 3 architectural styles)
 
@@ -138,17 +193,25 @@ verified in, not a regression in the adapter).
   validation, which is done): not started.
 - A real GUI surface for `windows-desktop` (a Win32 message box or
   window): architecturally compatible, not attempted — see ADR 0016.
-- Component system advanced features (typed outputs actually consumed
-  across components, event contracts, multiple-implementation
-  selection): still Partial, unchanged this session — deliberately not
-  attempted without being able to validate a new syntax/semantics design
-  against user intent first.
+- Component system: outputs + sibling output references + events are now
+  Implemented (see ADR 0018 above). Multiple-implementation selection per
+  target remains Blocked (pre-existing, unchanged — needs a format
+  decision); reusable *versioned* component registries/distribution and a
+  generic component test runner remain Planned, not attempted.
 - Linux/macOS-specific CI jobs actually exercising the Android/desktop
-  story beyond the matrix expansion already done: not started.
+  story beyond the matrix expansion already done: not started. **Worse
+  than "not started": the shared CI gate is actively failing on
+  non-Windows runners — see "CI investigation" above.**
 
 ## Next concrete task
 
-No single next task is queued — the highest-value remaining work
-(additional language/platform adapters) is blocked on toolchains/OSes
-this machine doesn't have. See `IMPLEMENTATION_BLOCKERS.md`'s "what would
-unblock each" column for the concrete next step per item.
+**Finish the CI investigation**: once `gh auth login` is complete (or the
+public API's rate limit resets), fetch the diagnostic run's annotations
+(commit `ee3a514`) to find the actual failing test name on
+ubuntu-latest/macos-latest, fix it for real, revert the temporary
+diagnostic step, and re-verify. This is now higher priority than
+additional language/platform adapters (which remain blocked on
+toolchains/OSes this machine doesn't have — see
+`IMPLEMENTATION_BLOCKERS.md`) because a genuinely broken non-Windows CI
+gate undermines every "Windows verified; macOS/Linux unverified" claim
+already made.
