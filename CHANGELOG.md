@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased — A real `rust-backend` adapter: Rust compiling to a native executable
+
+- **New adapter: `rust-backend`.** Same architecture as `go-backend`
+  (compiles to a real, standalone native executable via a real `rustc`,
+  then executes that binary directly — no interpreter involved in running
+  the component's own code), but needed **zero** new toolchain install
+  and zero new CI configuration: `rustc` is already this entire project's
+  own hard dependency. `validate` runs `rustc --emit=metadata` to a
+  discarded temp path (a genuine type/borrow-check, writes no runnable
+  binary); `compile` runs `rustc -O -o <binary> <source>` into the real
+  `app/` output. Proven non-negotiably real by a dedicated test
+  (`a_genuine_type_error_fails_both_validate_and_compile`): a real type
+  error (a string literal assigned to an `i32`) fails the build with a
+  genuine `rustc` diagnostic. See
+  [ADR 0017](docs/decisions/0017-rust-backend-adapter.md),
+  `examples/hello-rust`, and `crates/omni-cli/tests/rust_backend_adapter.rs`
+  (8 tests).
+- The component's own `.rs` source is deliberately dependency-free: a
+  single file compiled directly with `rustc` (no `cargo`/`Cargo.toml`,
+  matching `go-backend`'s one-source-file-per-component granularity) has
+  no package manager step to pull in `serde_json`, so it hand-rolls the
+  small amount of JSON field reading its own known config shape needs.
+- `cargo test --workspace`: 199 passing (191 before this milestone).
+  `scripts/verify.sh` extended with a real `hello-rust` build-and-run
+  check; `.github/workflows/ci.yml`'s shared gate extended the same way
+  across its `ubuntu-latest`/`windows-latest`/`macos-latest` matrix —
+  no new CI install step needed.
+
 ## Unreleased — A real code-level fix for the symlink/junction output-path escape
 
 - **Security fix, not just a doc correction.** A previous milestone added

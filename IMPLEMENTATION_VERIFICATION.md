@@ -140,6 +140,57 @@ SDK/JDK/Gradle paths the same way the prior PowerShell session did, not
 a regression introduced by this milestone's changes. Every other example
 build in `verify.sh` passed, including real compiled-binary runs.
 
+## Continuation session (2026-11-30): `rust-backend` adapter
+
+```
+cargo build --workspace                                               # clean
+cargo fmt --all -- --check                                            # clean
+cargo clippy --workspace --all-targets --all-features -- -D warnings  # clean
+cargo test --workspace                                                # 199 passing, 0 failed
+bash scripts/verify.sh                                                # all checks passed
+```
+
+Targeted run, new adapter test suite only:
+
+```
+cargo test -p omni-cli --test rust_backend_adapter
+```
+→
+```
+test adapter_manifest_is_conformant ... ok
+test missing_toolchain_is_reported_without_panicking ... ok
+test unsupported_operation_is_rejected_by_the_real_adapter ... ok
+test unsafe_component_source_path_is_rejected ... ok
+test missing_required_input_fails_cleanly_with_no_artifacts ... ok
+test non_rust_source_is_rejected ... ok
+test a_genuine_type_error_fails_both_validate_and_compile ... ok
+test full_round_trip_compiles_and_executes_a_real_native_binary ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+Manual end-to-end verification against the real compiled CLI
+(`target/debug/omni.exe`), not just `cargo test`:
+
+```
+cd examples/hello-rust
+omni check            → target 'backend': OK
+omni build backend    → target 'backend': SUCCESS (7 artifact(s))
+cat dist/backend/output.txt
+  → [1/3] Hello from hello-rust, built by OmniForge's rust-backend adapter!
+  → [2/3] ...
+  → [3/3] ...
+file dist/backend/app/service.exe
+  → PE32+ executable for MS Windows 6.00 (console), x86-64, 5 sections
+omni clean
+```
+
+`.github/workflows/ci.yml` re-validated as syntactically correct YAML
+via this project's own `serde_yaml` dependency (temporary test, removed
+after confirming) — same honest caveat as the prior CI-matrix-expansion
+entry above: this is **not** evidence the workflow actually runs
+correctly on GitHub's runners, only that it parses.
+
 ## GitHub synchronization, each milestone
 
 | Commit | `git rev-parse HEAD` after push | `git rev-parse origin/main` | Match |

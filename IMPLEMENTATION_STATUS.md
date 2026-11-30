@@ -6,8 +6,7 @@ assignment. This file is a snapshot updated as milestones land — treat
 this file exists to make "what's done, what's next" visible without
 reconstructing it from git log.
 
-**Last updated:** 2026-11-29, after the symlink/junction-escape fix
-(pending commit at time of writing).
+**Last updated:** 2026-11-30, after the `rust-backend` adapter.
 
 ## Repository
 
@@ -77,19 +76,37 @@ reconstructing it from git log.
     model.md` and `docs/roadmap.md` updated to describe the fix
     precisely, including the honestly-stated residual TOCTOU risk that
     remains (same-privilege-level, not a privilege escalation).
+13. **`rust-backend` adapter** (new continuation session, commit pending)
+    — same architecture as `go-backend` (real `rustc` compiles to a real
+    native executable, then that binary is executed directly, no
+    interpreter involved), but needed **zero** new toolchain install and
+    zero new CI configuration since `rustc` is already this entire
+    project's own hard dependency. `validate` runs `rustc
+    --emit=metadata` to a discarded temp path; `compile` runs `rustc -O
+    -o <binary> <source>` for real. Proven genuine by a dedicated test:
+    a real type error (a string literal assigned to an `i32`) fails the
+    build with a genuine `rustc` diagnostic
+    (`a_genuine_type_error_fails_both_validate_and_compile`). The
+    component's own `.rs` source is deliberately dependency-free (single
+    file, no `cargo`/`Cargo.toml`, hand-rolled JSON field reads instead of
+    pulling in `serde_json`) — see
+    [ADR 0017](docs/decisions/0017-rust-backend-adapter.md),
+    `examples/hello-rust`, and 8 new tests in
+    `crates/omni-cli/tests/rust_backend_adapter.rs`.
 
 See `CHANGELOG.md` for full per-milestone detail and `docs/decisions/`
-(ADRs 0012–0016) for the design rationale behind each.
+(ADRs 0012–0017) for the design rationale behind each.
 
 ## Test baseline
 
-`cargo test --workspace`: **191 passing, 0 failed** (3 new tests from the
-symlink/junction fix above; 188 before it, which itself grew from 138 at
-the start of the prior session). `cargo fmt --all -- --check` and
-`cargo clippy --workspace --all-targets --all-features -- -D warnings`:
-clean. `bash scripts/verify.sh`: passes end to end, including real builds
-of every example (`hello-web` + `omni seo check`, `hello-backend`,
-`hello-node`, `hello-typescript`, `hello-go`, `hello-windows`,
+`cargo test --workspace`: **199 passing, 0 failed** (8 new tests from the
+`rust-backend` adapter above; 191 before it, from the symlink/junction
+fix; 188 before that, which itself grew from 138 at the start of the
+prior session). `cargo fmt --all -- --check` and `cargo clippy
+--workspace --all-targets --all-features -- -D warnings`: clean. `bash
+scripts/verify.sh`: passes end to end, including real builds of every
+example (`hello-web` + `omni seo check`, `hello-backend`, `hello-node`,
+`hello-typescript`, `hello-go`, `hello-rust`, `hello-windows`,
 `hello-fullstack`, and `navbar-demo`; `hello-android` was skipped by
 `verify.sh` itself this run — "omni doctor reports the android-gradle
 toolchain is not available" in this particular shell session, an
@@ -97,7 +114,7 @@ environment-detection difference from the Bash-tool shell used this
 session vs. the PowerShell session the Android adapter was originally
 verified in, not a regression in the adapter).
 
-## Adapters now real and tested (7 total, 3 architectural styles)
+## Adapters now real and tested (8 total, 3 architectural styles)
 
 | Adapter | Target | Style | Real toolchain |
 |---|---|---|---|
@@ -107,11 +124,12 @@ verified in, not a regression in the adapter).
 | `typescript-backend` | `backend` | out-of-process | Node.js + `tsc` |
 | `android-gradle` | `android` | in-process, shells out | Gradle/SDK/JDK |
 | `go-backend` | `backend` | out-of-process, compiles to native | Go |
+| `rust-backend` | `backend` | out-of-process, compiles to native | `rustc` (project's own hard dependency) |
 | `windows-desktop` | `windows` | in-process, shells out, compiles to native | `rustc` |
 
 ## What is genuinely NOT done (see `IMPLEMENTATION_BLOCKERS.md` for why)
 
-- C, C++, Java, Kotlin, Dart, Swift, COBOL, Rust-as-a-backend adapters:
+- C, C++, Java, Kotlin, Dart, Swift, COBOL adapters:
   not started — need toolchains not present on this machine.
 - iOS, Linux desktop, macOS desktop adapters: not started — need an OS
   this machine does not have, not merely a missing install.

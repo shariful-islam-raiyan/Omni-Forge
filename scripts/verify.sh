@@ -77,6 +77,17 @@ echo "==> building examples/hello-go (requires a Go toolchain)"
   cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 )
 
+echo "==> building examples/hello-rust (requires rustc, already this project's own hard dependency)"
+(
+  cd examples/hello-rust
+  cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
+  cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- build backend
+  test -f dist/backend/output.txt
+  test -f dist/build-report.json
+  grep -q "Hello from hello-rust" dist/backend/output.txt
+  cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
+)
+
 echo "==> building examples/hello-windows (windows-desktop adapter, compiles + runs a real native .exe)"
 (
   cd examples/hello-windows

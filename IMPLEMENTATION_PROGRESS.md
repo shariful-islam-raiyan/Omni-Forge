@@ -4,7 +4,65 @@ Chronological log of this continuous-execution session's work. Newest
 entries at the top. Each entry: what was attempted, what actually
 happened, and the commit it landed in (if any).
 
-## Continuation session (2026-11-29), starting from commit `30e3b16`
+## Continuation session (2026-11-29/30), starting from commit `30e3b16`
+
+### Milestone: `rust-backend` adapter, compiling to a native executable
+Rust was explicitly named as a mandatory language adapter in this
+continuation assignment, and — unlike every other still-missing adapter
+(C/C++/Java/Kotlin/Dart/Swift/COBOL, each needing a toolchain this
+machine doesn't have) — `rustc` is already this entire project's own
+hard dependency, so this needed zero new install and zero new CI
+configuration. Cloned `go-backend`'s architecture exactly (same
+Node.js-launched wire-protocol script shape, since `ProcessAdapter`
+still needs an interpreter to run the adapter script itself; same
+compile-to-native-then-execute-directly inner shape): added
+`adapters/rust-backend/{adapter.yaml,adapter.js}`, wired it in via
+`crates/omni-cli/src/adapters/rust_backend.rs` (mirrors
+`go_backend.rs`), registered it in `registry.rs`. `validate` runs
+`rustc --edition 2021 --crate-type bin --emit=metadata` to a discarded
+temp path; `compile` runs `rustc --edition 2021 -O -o <binary>
+<source>` for real, then executes the compiled binary directly.
+
+Added `examples/hello-rust` (mirrors `hello-go`'s project layout). Its
+one component source (`service.rs`) is deliberately dependency-free: a
+single `.rs` file compiled directly by `rustc`, with no `cargo`/
+`Cargo.toml`, has no package-manager step to pull in `serde_json`, so it
+hand-rolls the small amount of JSON field extraction its own known
+`run-config.json` shape needs. Manually verified against the real
+compiled CLI: `omni check` → OK, `omni build backend` → SUCCESS, the
+produced `dist/backend/app/service.exe` confirmed via `file` to be a
+genuine `PE32+ executable for MS Windows ... x86-64`, and
+`dist/backend/output.txt` contains the exact expected greeting repeated
+the configured number of times.
+
+Added `crates/omni-cli/tests/rust_backend_adapter.rs` (8 tests, mirrors
+`go_backend_adapter.rs`), notably
+`a_genuine_type_error_fails_both_validate_and_compile` — a real Rust
+type error (a string literal assigned to an `i32`) fails both
+`validate` and `compile` with a genuine `rustc` diagnostic, proving real
+compilation happens, not a stub. Unlike `go_backend_adapter.rs`, these
+tests carry no toolchain-presence guard around the real-compile paths,
+since `rustc` is already an unconditional dependency of this workspace's
+own build.
+
+Extended `scripts/verify.sh` and `.github/workflows/ci.yml`'s shared gate
+with a real `hello-rust` build-and-run check across the existing
+`ubuntu-latest`/`windows-latest`/`macos-latest` matrix — no new install
+step needed since every runner in that matrix already installs Rust for
+the core workspace. Validated the edited `ci.yml` as syntactically
+correct YAML via this project's own `serde_yaml` dependency (temporary
+test, removed after confirming) before committing.
+
+Added [ADR 0017](docs/decisions/0017-rust-backend-adapter.md). Updated
+`README.md`/`docs/roadmap.md` adapter tables and the mandatory-adapters
+summary (Rust moved out of the "not started" list).
+
+Verification: `cargo build --workspace` / `cargo fmt --all -- --check` /
+`cargo clippy --workspace --all-targets --all-features -- -D warnings`
+all clean. `cargo test --workspace`: 199 passing, 0 failed (191 before
+this milestone; the delta is exactly the 8 new tests above).
+`bash scripts/verify.sh`: all checks passed, including the new
+`hello-rust` build.
 
 ### Milestone: real code-level fix for the symlink/junction escape
 The prior session's commit `4154727` added a real adversarial test

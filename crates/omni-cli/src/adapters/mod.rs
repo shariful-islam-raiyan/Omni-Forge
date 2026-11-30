@@ -7,4 +7,5 @@
 pub mod go_backend;
 pub mod node_backend;
 pub mod python_backend;
+pub mod rust_backend;
 pub mod typescript_backend;

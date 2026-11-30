@@ -13,6 +13,7 @@ independently-achievable work (and it hasn't: see
 |---|---|---|
 | ~~Go adapter~~ | ~~Go compiler~~ | **Resolved this session**: installed via `winget install --id GoLang.Go` (official publisher); `go-backend` adapter implemented and tested (commit `48df1de`) |
 | ~~Windows desktop adapter~~ | ~~A chosen native/supported desktop framework~~ | **Resolved this session**: implemented using Rust/`rustc` (always present), no new toolchain needed; `windows-desktop` adapter (commit `3d0411c`) |
+| ~~Rust backend adapter~~ | ~~None — `rustc` is already this project's own hard dependency~~ | **Resolved this continuation session**: `rust-backend` adapter, same architecture as `go-backend`, needing zero new toolchain or CI config (commit pending, see ADR 0017) |
 | C/C++ adapters | GCC, Clang, or MSVC `cl.exe`, standalone (not bundled with an IDE) | `gcc --version`, `where cl` → not found |
 | Java/Kotlin adapters (standalone, not via Android Studio's bundled JDK) | A JDK/Gradle reachable without Android-specific discovery | `java -version`, `gradle --version` on bare PATH → not found (Android Studio's *own* bundled JDK/Gradle IS discoverable — `android-gradle` already uses it) |
 | Dart/Flutter adapter | Dart SDK | Not probed; expected absent based on the rest of this table |
