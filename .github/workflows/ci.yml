@@ -54,7 +54,24 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Unit + integration tests
-        run: cargo test --workspace
+        shell: bash
+        # Temporary diagnostic: surface a real test failure's details as
+        # workflow annotations, since this environment has no `gh` CLI and
+        # no authenticated access to raw job logs to otherwise see *which*
+        # test fails on a non-Windows runner. Removed once the underlying
+        # cross-platform bug this is actively hunting is found and fixed.
+        run: |
+          set -o pipefail
+          cargo test --workspace 2>&1 | tee test-output.log
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            awk '/^failures:$/{flag=1} /^test result:/{flag=0} flag' test-output.log > failures-section.txt
+            if [ -s failures-section.txt ]; then
+              while IFS= read -r line; do echo "::error::$line"; done < failures-section.txt
+            fi
+            grep -n "panicked at" test-output.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit "$status"
 
       - name: Build release CLI
         run: cargo build --workspace --release
