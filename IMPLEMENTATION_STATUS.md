@@ -6,7 +6,8 @@ assignment. This file is a snapshot updated as milestones land — treat
 this file exists to make "what's done, what's next" visible without
 reconstructing it from git log.
 
-**Last updated:** 2026-11-30, after component outputs/events.
+**Last updated:** 2026-12-01, after real dependency-vulnerability
+scanning (`cargo audit` in CI, two real vulnerabilities fixed).
 
 ## Repository
 
@@ -119,6 +120,16 @@ reconstructing it from git log.
     runtime behavior, since this adapter has no JS execution engine.
     `examples/component-contracts-demo` proves both against the real
     compiled CLI.
+16. **Real dependency vulnerability scanning** (commit pending) —
+    installed `cargo-audit` locally and ran it for real against this
+    project's own `Cargo.lock`: found `RUSTSEC-2026-0592` (a real `url`
+    stack-overflow bug) and `RUSTSEC-2026-0486` (an unsound `rustix`
+    function), both fixed by pinning to patched versions. Added a new,
+    independent `dependency-audit` CI job running `cargo audit` on every
+    push/PR, plus `permissions: contents: read` at the workflow level
+    (least privilege — no job needs more). Two unmaintained-crate
+    warnings (`chrono`, `unsafe-libyaml`) have no fix available and are
+    documented as an accepted, tracked risk, not hidden.
 
 See `CHANGELOG.md` for full per-milestone detail and `docs/decisions/`
 (ADRs 0012–0018) for the design rationale behind each.

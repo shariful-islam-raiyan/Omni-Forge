@@ -287,11 +287,13 @@ project's own backend component), not third-party input.
   OmniForge today can load or run an adapter this repository didn't ship.
   See `docs/adapter-protocol.md`'s "Trust and enablement policy" section
   for the planned design once that becomes relevant.
-- **No dependency audit tooling**, despite `security.audit_dependencies`
-  existing as a config field. It is stored and validated but not yet
-  wired to any check (e.g. `cargo audit` for this repo, or an equivalent
-  for a future adapter's own dependencies — `python-backend` currently
-  has none, being stdlib-only). Tracked as Planned.
+- **`omni.yaml`'s `security.audit_dependencies` config field isn't wired
+  to anything the CLI itself runs** — it's stored and schema-validated,
+  not read to conditionally trigger a check. A real audit does run in CI
+  (see "Supply-chain security" below) against this repository's own
+  dependencies; a future adapter's own dependencies (`python-backend`
+  currently has none, being stdlib-only) would need a per-language
+  equivalent this milestone didn't add.
 - **No artifact signing.** Build reports include SHA-256 hashes for
   integrity *comparison*, not cryptographic signing/provenance.
 - **No secret-scanning of user content.** If a user's own
@@ -305,6 +307,58 @@ project's own backend component), not third-party input.
   and is building with OmniForge," not for running arbitrary/untrusted
   scripts. This is the same trust boundary as running `python
   my_script.py` yourself; OmniForge does not add isolation beyond it.
+
+## Supply-chain security
+
+- **Dependency vulnerability scanning, real and CI-enforced.**
+  `.github/workflows/ci.yml`'s `dependency-audit` job runs `cargo audit`
+  (the RustSec project's own tool, installed fresh each run) against the
+  committed `Cargo.lock` on every push and PR — a separate job from the
+  main test gate, so a new advisory landing is a visible, real CI result
+  rather than something nobody runs. This found and fixed two real
+  issues this session, not hypothetical ones: `RUSTSEC-2026-0592` (a
+  stack overflow in `url`'s `Url::origin()` on nested `blob:` URLs,
+  fixed by pinning to the patched `2.5.9`) and `RUSTSEC-2026-0486` (an
+  unsound `rustix` xattr function, fixed the same way, pinned to
+  `1.1.6`). Two separate findings are unmaintained-crate *warnings*, not
+  vulnerabilities with a fix to apply — `chrono` (this project's own
+  direct dependency) and `unsafe-libyaml` (a transitive dependency of
+  `serde_yaml`) are both flagged by RustSec as unmaintained with no
+  patched version to upgrade to. These are accepted, tracked risks
+  (`docs/roadmap.md`), not silently suppressed: replacing either is a
+  real migration (a different date/time crate; a different YAML parser
+  or waiting for `serde_yaml`'s ecosystem to move) outside this
+  milestone's scope.
+- **Lockfile verification.** `Cargo.lock` is committed and every CI job
+  builds against exactly the locked versions (no job runs with `cargo
+  update` first) — a dependency can't silently change between a
+  developer's machine and CI.
+- **Checksums.** Cargo's own registry index checksums (SHA-256, recorded
+  in `Cargo.lock`) are verified by `cargo` itself on every fetch; this
+  project adds nothing on top of that today.
+- **SBOM generation**: not implemented. `cargo audit`'s own advisory
+  database check above is a real, running alternative that catches the
+  same class of problem (a known-vulnerable dependency) without needing
+  a separate SBOM artifact — but if a consumer specifically needs an SBOM
+  document, that's a distinct, unimplemented ask (e.g. `cargo cyclonedx`
+  or `cargo sbom`), tracked as Planned, not claimed to exist.
+- **Dependency confusion**: not a realistic risk for this project today
+  — every dependency resolves from crates.io's public registry via the
+  committed lockfile; there is no private registry, no scoped package
+  name a typosquat could shadow, and no install-time script execution
+  this project's own build relies on.
+- **Secret redaction in CI**: GitHub Actions redacts any value it
+  recognizes as a registered secret from logs automatically; this
+  project's workflows declare no secrets at all (every toolchain install
+  is a public, unauthenticated action/download), so there is nothing to
+  leak in the first place — consistent with `controlled_env()`'s
+  no-secrets stance for subprocess invocation described above.
+- **Least-privilege GitHub Actions permissions.** `ci.yml` declares
+  `permissions: contents: read` at the workflow level (inherited by
+  every job unless a job overrides it, and none currently need to): the
+  default `GITHUB_TOKEN` these jobs get can read the repository and
+  nothing else — no job here pushes code, creates a release, or
+  comments on a PR, so no job needs more.
 
 ## Reporting
 

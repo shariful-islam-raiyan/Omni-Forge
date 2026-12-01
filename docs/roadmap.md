@@ -106,7 +106,7 @@ resource (a toolchain, a sandboxing design) this milestone didn't produce.
 | Dependency pinning | Implemented | `Cargo.lock` committed |
 | Out-of-process execution mechanism hardening | Implemented | Timeout + kill, protocol/version/id validation, unsafe-artifact-path rejection — all tested in `process.rs` |
 | Adapter sandboxing (process isolation beyond argv/env/cwd/timeout control) | Blocked | No *third-party* adapter code exists to sandbox — both shipped adapters are reviewed, repository-embedded code (ADR 0002, ADR 0005); real sandboxing is its own project when that changes |
-| Dependency audit tooling (`security.audit_dependencies`) | Partial | Config field exists, validated, not yet wired to a checker |
+| Dependency audit tooling (`security.audit_dependencies`) | Implemented in CI, `omni` itself still doesn't wire the config field | `.github/workflows/ci.yml`'s `dependency-audit` job runs real `cargo audit` against the committed `Cargo.lock` on every push/PR — found and fixed a real vulnerability this session (`RUSTSEC-2026-0592`, a stack-overflow in `url`'s `Url::origin()`, fixed by `cargo update -p url --precise 2.5.9`; also `RUSTSEC-2026-0486`, an unsound `rustix` xattr function, fixed the same way). Two unmaintained-crate warnings (`chrono`, `unsafe-libyaml`, both transitive/long-standing with no fixed upgrade available) are tracked, not silently ignored — see `docs/security-model.md`. `omni.yaml`'s `security.audit_dependencies` field itself is still only stored and schema-validated, not read by the CLI to conditionally run anything — that part remains Partial |
 | Artifact signing | Planned | |
 
 ## Testing

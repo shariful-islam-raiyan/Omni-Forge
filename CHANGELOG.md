@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — Real dependency vulnerability scanning in CI, two vulnerabilities fixed
+
+- **`cargo audit` now runs for real on every push/PR**, as its own
+  independent `dependency-audit` CI job (so a new advisory never blocks
+  the main test gate, but is still a visible result nobody can miss).
+  Running it locally against this project's own `Cargo.lock` found two
+  real issues: `RUSTSEC-2026-0592` (a stack overflow in `url`'s
+  `Url::origin()` on nested `blob:` URLs) and `RUSTSEC-2026-0486` (an
+  unsound `rustix` xattr function) — both fixed by pinning to their
+  patched versions (`cargo update -p url --precise 2.5.9`, `cargo
+  update -p rustix --precise 1.1.6`). Two separate unmaintained-crate
+  *warnings* (`chrono`, `unsafe-libyaml`) have no fixed upgrade
+  available and are tracked as an accepted risk in
+  `docs/security-model.md`, not silently suppressed.
+- **`ci.yml` now declares `permissions: contents: read`** at the
+  workflow level — least-privilege default for every job's
+  `GITHUB_TOKEN`, since none of them push code, create a release, or
+  comment on a PR.
+- `docs/security-model.md` gained a "Supply-chain security" section
+  covering lockfile verification, checksums, the SBOM/dependency-
+  confusion/secret-redaction non-findings, and the permissions change
+  above, stated precisely rather than claimed in the abstract.
+
 ## Unreleased — Component outputs and sibling output references, plus a real event-attribute contract
 
 - **Component outputs are now real, not just schema-accepted.** An

@@ -284,6 +284,44 @@ output-reference flow), and
 `<button class="refresh" data-omni-event="click">Refresh</button>` (the
 event attribute) — exactly as designed, inspected directly.
 
+## Continuation session (2026-12-01): real dependency vulnerability scanning
+
+```
+cargo install cargo-audit --locked
+  → Installed package `cargo-audit v0.23.0`
+cargo audit
+```
+→ real output, not simulated:
+```
+error: 1 vulnerability found!
+  url 2.5.8 -- RUSTSEC-2026-0592 (stack overflow in Url::origin())
+warning: 3 allowed warnings found
+  chrono 0.4.45 -- unmaintained (RUSTSEC-2026-0543)
+  unsafe-libyaml 0.2.11 -- unmaintained (RUSTSEC-2024-0449)
+  rustix 1.1.5 -- unsound xattr function (RUSTSEC-2026-0486)
+```
+
+```
+cargo update -p url --precise 2.5.9
+cargo update -p rustix --precise 1.1.6
+cargo audit
+```
+→ exit code 0; only the two no-fix-available unmaintained warnings
+remain (confirmed via `cargo audit >/dev/null 2>&1; echo "exit:$?"` →
+`exit:0`).
+
+```
+cargo build --workspace                                               # clean
+cargo fmt --all -- --check                                            # clean
+cargo clippy --workspace --all-targets --all-features -- -D warnings  # clean
+cargo test --workspace                                                # 208 passing, 0 failed (unchanged by the dependency bump)
+```
+
+`.github/workflows/ci.yml`'s new `dependency-audit` job and the
+workflow-level `permissions: contents: read` re-validated as
+syntactically correct YAML the same way as every prior edit (temporary
+`serde_yaml`-based test, removed after confirming).
+
 ## GitHub synchronization, each milestone
 
 | Commit | `git rev-parse HEAD` after push | `git rev-parse origin/main` | Match |

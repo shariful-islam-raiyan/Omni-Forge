@@ -8,6 +8,13 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# Least-privilege default: the GITHUB_TOKEN every job gets can read the
+# repository and nothing else, unless a specific job overrides this with
+# exactly the extra scope it needs (none currently do -- no job here
+# pushes code, creates a release, or comments on a PR).
+permissions:
+  contents: read
+
 jobs:
   test:
     name: fmt, clippy, test, build (${{ matrix.os }})
@@ -318,3 +325,24 @@ jobs:
           test -f dist/android/app-debug.apk
           unzip -l dist/android/app-debug.apk | grep -q AndroidManifest.xml
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
+
+  dependency-audit:
+    name: cargo audit (dependency vulnerability scan)
+    # Separate, independent job: a new advisory landing should never block
+    # the main build/test gate above, but it must still be a visible,
+    # real CI result on every push/PR -- not a local-only check nobody
+    # runs. See docs/security-model.md's "Supply-chain security" section.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Run cargo audit against the committed Cargo.lock
+        run: cargo audit
