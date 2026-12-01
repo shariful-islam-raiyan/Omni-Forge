@@ -134,30 +134,51 @@ scanning (`cargo audit` in CI, two real vulnerabilities fixed).
 See `CHANGELOG.md` for full per-milestone detail and `docs/decisions/`
 (ADRs 0012–0018) for the design rationale behind each.
 
-## CI investigation (in progress)
+## CI investigation (in progress — hypothesis revised)
 
 **This is a real, currently-open finding, not resolved yet.** The
-unauthenticated GitHub REST API (via `WebFetch`, since this environment
-has no `gh` auth and direct `curl` to the API is rate-limited from this
-sandbox's shared outbound IP) showed that `.github/workflows/ci.yml`'s
-shared `fmt, clippy, test, build` job has failed its "Unit + integration
-tests" step (`cargo test --workspace`) on `ubuntu-latest` and/or
-`macos-latest` on every observed run since commit `1e564f9` — including
-runs for commits in *this* session (the symlink fix, the rust-backend
-adapter). Windows passes every time (this is the only OS this project
-has ever locally tested against). The exact failing test is not yet
-identified: GitHub's own exit-code annotation gives no detail beyond
-"Process completed with exit code 101," and raw job logs require
-authentication this environment doesn't have. A diagnostic-only change
-(commit `ee3a514`) was pushed to surface the real failing test name via
-`::error::` workflow-command annotations, which `check-runs/{id}/annotations`
-exposes without needing log access — not yet observed (the resulting
-run's annotations haven't been fetched). `gh` CLI was installed
-(`winget install --id GitHub.cli`) for reliable future access once the
-user completes `gh auth login` (asked, pending at last check).
+unauthenticated GitHub REST API (via `WebFetch`; `curl` directly is
+rate-limited from this sandbox's own shared outbound IP, and `WebFetch`
+itself hit the same kind of limit once and recovered after a wait) shows
+`.github/workflows/ci.yml`'s shared `fmt, clippy, test, build` job has
+failed its "Unit + integration tests" step on **every run checked since
+commit `1e564f9`** — but **not the same OS each time**: `ubuntu-latest`
+failed for `1e564f9`/`30e3b16`, `macos-latest` failed for `d3f23e7`, and
+`windows-latest` failed for both `ee3a514` and `31f6fe4`. This machine's
+own local `cargo test --workspace` has passed 208/208 on every single
+run this session, on Windows — the same OS that failed twice on CI. **No
+single OS is consistently broken; the failure moves around.** That
+points away from a deterministic platform-specific code bug and toward
+CI-runner-specific flakiness (resource contention, OOM, or disk pressure
+on a shared GitHub-hosted runner during `cargo test --workspace`'s
+compile step for this many-crate workspace), though this is not yet
+confirmed.
+
+A first diagnostic (commit `ee3a514`, pattern-matching for a cargo-test
+`failures:` section or a `panicked at` line) found **nothing** in either
+of the two `windows-latest` failures it ran against — zero `::error::`
+annotations beyond GitHub's own generic exit-code one. That absence is
+itself informative: a genuine failing *test* almost always produces one
+of those two shapes, so finding neither suggests the real failure
+happens **before the test harness even starts** — a compile error, a
+linker error, an out-of-memory kill, or a disk-space error during
+`cargo test --workspace`'s build step. A second, broadened diagnostic
+(commit `4f26ad6`) replaces the pattern match with an unconditional dump
+of the last 60 log lines as `::error::` annotations on any failure,
+regardless of shape — pushed, not yet observed (this project's own
+`WebFetch`-based API access is rate-limited again as of this update).
+
+`gh` CLI was installed (`winget install --id GitHub.cli`) for reliable
+future access once the user completes `gh auth login` (asked, still
+pending at last check).
+
 **Every prior "Windows verified; macOS/Linux unverified" claim in this
-project's documentation needs re-reading in light of this: it may mean
-"actually broken on Linux/macOS," not merely "untested."**
+project's documentation still needs re-reading in light of this** — even
+under the revised flakiness hypothesis, "Windows verified" itself is now
+in question, since `windows-latest` CI has failed twice while this local
+Windows machine has never failed once; the honest read is "this exact
+machine's local run is reliable; CI's hosted runners, on any OS, are
+not" until the real cause is confirmed.
 
 ## Test baseline
 
