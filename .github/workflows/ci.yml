@@ -62,21 +62,29 @@ jobs:
 
       - name: Unit + integration tests
         shell: bash
-        # Temporary diagnostic: surface a real test failure's details as
+        # Temporary diagnostic: surface a real failure's details as
         # workflow annotations, since this environment has no `gh` CLI and
-        # no authenticated access to raw job logs to otherwise see *which*
-        # test fails on a non-Windows runner. Removed once the underlying
-        # cross-platform bug this is actively hunting is found and fixed.
+        # no authenticated access to raw job logs to otherwise see *what*
+        # actually fails on CI (observed so far: ubuntu-latest once,
+        # macos-latest once, windows-latest twice -- no single OS, and a
+        # prior version of this same diagnostic found no "failures:"
+        # section or "panicked at" line in any of them, meaning this is
+        # very likely a compile/link/OOM/disk failure *before* the test
+        # harness ever runs, not an actual failing test -- unconditionally
+        # dumping the real tail now instead of pattern-matching for a
+        # test-result shape that may not apply. Removed once the
+        # underlying cause is found and fixed.
         run: |
           set -o pipefail
           cargo test --workspace 2>&1 | tee test-output.log
           status=$?
           if [ "$status" -ne 0 ]; then
-            awk '/^failures:$/{flag=1} /^test result:/{flag=0} flag' test-output.log > failures-section.txt
-            if [ -s failures-section.txt ]; then
-              while IFS= read -r line; do echo "::error::$line"; done < failures-section.txt
-            fi
-            grep -n "panicked at" test-output.log | while IFS= read -r line; do echo "::error::$line"; done
+            echo "::error::cargo test --workspace exited $status -- last 60 log lines follow"
+            tail -n 60 test-output.log | while IFS= read -r line; do
+              # Blank lines are dropped (not valid/useful as their own
+              # annotation); everything else is surfaced verbatim.
+              [ -n "$line" ] && echo "::error::$line"
+            done
           fi
           exit "$status"
 
