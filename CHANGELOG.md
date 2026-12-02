@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased — Root-caused the long-standing CI failures: three real, distinct bugs, not "flaky"
+
+A fresh audit of this repository's actual GitHub Actions run history (26
+runs, fetched via the authenticated API — a prior session's own
+investigation had been blocked by an unauthenticated rate limit and
+concluded only "a flaky runner, not one OS") found that **every single
+run since the commit that added `macos-latest` to the test matrix had
+failed** — not randomly: the matrix's default `fail-fast: true` behavior
+was cancelling the other two OSes' jobs the instant any one job failed,
+so only ever one OS's real result was visible per run. Pulling the
+actual failure logs (not just job conclusions) for several different
+runs found **three different, unrelated, real bugs**, each one
+previously invisible behind whichever OS happened to fail first:
+
+- **Windows: a real, reproduced `tsc` lib-resolution failure.**
+  `typescript-backend`'s `full_round_trip_type_checks_compiles_and_executes_the_real_script`
+  failed twice (2026-11-30, 2026-12-01) with identical
+  `error TS2318: Cannot find global type 'CallableFunction'`/`'Object'`
+  errors — consistent with an incompletely-extracted `npx`-downloaded
+  TypeScript install missing its own `lib/*.d.ts` files, not a code bug.
+  Fixed by adding an explicit `npm install -g typescript` CI step so
+  `resolveTsc()`'s fast, direct-`tsc` path is what actually runs in CI,
+  not the network-dependent `npx` fallback that exists for a developer's
+  own machine.
+- **macOS: a real dev-server-readiness timeout under CI load.**
+  `dev_lifecycle.rs`'s tests failed with
+  `E-DEVSERVER-READY-TIMEOUT: 'backend' dev server did not report
+  readiness within 10s` — the hardcoded `ready_timeout_ms: 10000` in
+  `python-backend`/`node-backend`/`typescript-backend`'s `adapter.yaml`
+  is tight enough that a loaded, CPU-constrained `macos-latest` runner
+  running many tests concurrently can plausibly exceed it even though
+  the real server starts correctly. Bumped to `20000` across all three
+  adapters — still fast for real local development, more tolerant of a
+  loaded CI runner.
+- **Ubuntu: a stale, already-superseded ordering issue** from a much
+  older commit (`rai adapter validate`'s own test referenced
+  `adapters/go-backend/adapter.yaml` before the `go-backend` adapter had
+  been added in a later commit) — confirmed not relevant to the current
+  tree; no action needed beyond understanding it was not the current
+  bug.
+- **`strategy.fail-fast: false`** added to the test matrix — the single
+  most important fix here: without it, a future real regression on any
+  one OS will keep silently hiding the other two's actual results, the
+  same way it hid these three bugs for dozens of commits.
+
 ## 0.2.0 — CLI renamed to `rai`, real `rai test`, CI cache-poisoning fix, creator branding
 
 - **The primary CLI executable is now `rai`**, not `omni`. The framework

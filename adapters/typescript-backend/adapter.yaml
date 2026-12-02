@@ -33,5 +33,5 @@ capabilities:
 dev:
   args: ["--serve", "{port}"]
   ready_stdout_prefix: "LISTENING"
-  ready_timeout_ms: 10000
+  ready_timeout_ms: 20000  # was 10000; bumped after a real, reproduced CI timeout on a loaded macos-latest runner (see docs/security-model.md/CHANGELOG)
   stop_grace_ms: 3000

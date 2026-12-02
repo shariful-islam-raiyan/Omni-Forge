@@ -20,6 +20,20 @@ jobs:
     name: fmt, clippy, test, build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
+      # fail-fast: false is load-bearing for diagnosability, not just a
+      # nicety: this matrix's default fail-fast behavior was silently
+      # cancelling the other two OSes' jobs the instant any one of them
+      # failed, so only ever one OS's real result was ever visible per
+      # run -- and a real audit of this repository's own CI history
+      # (every run from the commit that added macOS to this matrix
+      # onward) found that masked at least three *different*, unrelated,
+      # real bugs across the three OSes (a tsc lib-resolution failure on
+      # Windows, a too-tight dev-server-readiness timeout under load on
+      # macOS, and a stale historical ordering issue on Ubuntu), each
+      # showing through only on whichever run happened to fail first.
+      # Without this, "CI is green" can mean "the other two jobs never
+      # got to run," not "they passed."
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
@@ -41,6 +55,24 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      # typescript-backend's adapter.js resolves a usable `tsc` at
+      # runtime (direct on PATH, then `npx --package typescript -- tsc`
+      # as a fallback -- see resolveTsc() there for why a direct `tsc`
+      # can't just be spawned with shell:true on Windows). Without this
+      # step, every CI run fell through to the npx fallback, which
+      # downloads and extracts a fresh, ephemeral TypeScript install on
+      # every single run -- a real, reproduced source of CI flakiness:
+      # two separate runs (2026-11-30, 2026-12-01) failed with identical
+      # "Cannot find global type 'Object'"/'CallableFunction' errors on
+      # windows-latest, consistent with an incompletely-extracted npx
+      # cache missing its own lib/*.d.ts files, not a code bug. A real,
+      # global `npm install -g typescript` here gives every job a single
+      # stable, verified install so the fast, direct-`tsc` path in
+      # resolveTsc() is what actually runs, not the network-dependent
+      # fallback.
+      - name: Install TypeScript (so typescript-backend's tests use a stable tsc, not npx's on-demand download)
+        run: npm install -g typescript
 
       - name: Install Go (required by the go-backend adapter)
         uses: actions/setup-go@v5
