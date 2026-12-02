@@ -257,8 +257,17 @@ prior report):
 
 ## J. GitHub Delivery
 
-*To be completed at push time — see the final status below, after the
-commit and push steps actually run.*
+- **Commit:** `12024fd0e9c48c6ddacde7352d8bee3f2f201004`
+- **Branch:** `main`
+- **Push status:** succeeded (`9cff09e..12024fd  main -> main`)
+- **Remote synchronization:** confirmed via `git fetch origin main` +
+  `git rev-parse HEAD`/`git rev-parse origin/main` — both resolve to
+  `12024fd0e9c48c6ddacde7352d8bee3f2f201004`, identical.
+- **Working tree:** clean (`git status` → "nothing to commit, working
+  tree clean").
+- **Release/tag:** none created — see Section K ("Prebuilt binaries /
+  tagged GitHub Release" was explicitly out of scope this cycle).
+- **101 files changed** (85 modified, 16 created), 0 files deleted.
 
 ---
 
@@ -354,5 +363,5 @@ comparison.
 
 ## Final verification and delivery status
 
-*(Filled in immediately after running the actual git commands — see
-below for the real commit hash, branch, and push result.)*
+Pushed and confirmed synchronized: see Section J. No further action
+pending from this cycle.
