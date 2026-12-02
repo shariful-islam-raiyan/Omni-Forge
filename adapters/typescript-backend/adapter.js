@@ -276,23 +276,27 @@ function resolveTsc() {
   // First choice: a globally-installed `typescript` package's own
   // `bin/tsc` is a plain `#!/usr/bin/env node` JavaScript file (not a
   // `.cmd` shim) -- invoking it directly via `node <path-to-tsc>` needs
-  // no shell at all. npm's global install root on Windows is not always
-  // next to `node.exe` (verified directly: on this project's own
-  // development machine, `npm root -g` resolves to
-  // `%APPDATA%\npm\node_modules`, not `<node.exe dir>\node_modules`,
-  // even though that is where npm's *own* bundled code lives) -- so this
-  // tries both well-known locations rather than assuming one.
-  const globalTsCandidates = [
-    path.join(path.dirname(process.execPath), "node_modules", "typescript", "bin", "tsc"),
-  ];
-  if (process.env.APPDATA) {
-    globalTsCandidates.push(path.join(process.env.APPDATA, "npm", "node_modules", "typescript", "bin", "tsc"));
-  }
-  for (const candidate of globalTsCandidates) {
-    if (fs.existsSync(candidate)) {
-      const probe = cp.spawnSync(process.execPath, [candidate, "--version"], { encoding: "utf8", timeout: 10000 });
-      if (!probe.error && probe.status === 0) {
-        return { cmd: process.execPath, baseArgs: [candidate] };
+  // no shell at all. npm's global install root varies by machine/CI
+  // image (confirmed by direct testing: guessing `<node.exe dir>/
+  // node_modules` and `%APPDATA%\npm\node_modules` both failed to match
+  // a real GitHub Actions `windows-latest` runner's actual prefix, even
+  // though one of them matched this project's own development machine)
+  // -- so rather than guess, ask npm itself via its own bundled
+  // `npm-cli.js` (a plain JS file alongside `npx-cli.js`, same no-shell
+  // invocation style) what its real global root is.
+  const npmCliJs = path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
+  if (fs.existsSync(npmCliJs)) {
+    const rootProbe = cp.spawnSync(process.execPath, [npmCliJs, "root", "-g"], {
+      encoding: "utf8",
+      timeout: 10000,
+    });
+    if (!rootProbe.error && rootProbe.status === 0 && rootProbe.stdout) {
+      const candidate = path.join(rootProbe.stdout.trim(), "typescript", "bin", "tsc");
+      if (fs.existsSync(candidate)) {
+        const probe = cp.spawnSync(process.execPath, [candidate, "--version"], { encoding: "utf8", timeout: 10000 });
+        if (!probe.error && probe.status === 0) {
+          return { cmd: process.execPath, baseArgs: [candidate] };
+        }
       }
     }
   }
