@@ -83,8 +83,9 @@ a whole session on infeasible cross-platform work:
 
 ## Next task if resuming
 
-1. Commit and push this cycle's work (in progress — see
-   `OMNIFORGE_NEXT_RELEASE_REPORT.md` for the final report once pushed).
+1. ~~Commit and push this cycle's work~~ — done. Pushed as `af9c9a9`
+   (`main`), confirmed synced with `origin/main`. See
+   `OMNIFORGE_NEXT_RELEASE_REPORT.md` Section J.
 2. If continuing: pick one of the "not attempted" items above, starting
    with either a new example demonstrating `rai test`'s `test:` config
    against a real backend, or a CI-verifiable additional language
