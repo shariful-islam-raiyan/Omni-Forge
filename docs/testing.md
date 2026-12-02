@@ -151,9 +151,21 @@ can always tell which path was taken:
    enforced-timeout primitive (`run_tool`) every other external tool
    invocation in this project uses (`docs/security-model.md`).
 
-2. **Convention-based auto-detection**, only when no explicit config exists
-   for that target, and only when the real marker file the convention
-   depends on is actually present — never a guess:
+2. **Adapter-native test capability**, only when no explicit config
+   exists, checked before convention detection: if the target's adapter
+   declares the `test` operation in its manifest (today: only
+   `python-backend`), `rai test` calls it for real through the wire
+   protocol. `python-backend`'s implementation looks for a component's
+   own sibling `<stem>_test.py` file (e.g. `service.py` → `service_test.py`)
+   and runs it directly if present. If the adapter declares `test` but
+   finds nothing to run for this specific component, this falls through
+   to step 3 exactly as if the adapter never declared the capability —
+   see [Adapter-native test capability](#adapter-native-test-capability)
+   below for the full contract.
+
+3. **Convention-based auto-detection**, only when neither of the above
+   applied, and only when the real marker file the convention depends on
+   is actually present — never a guess:
 
    | Target's adapter | Marker checked | Command run |
    |---|---|---|
@@ -169,7 +181,7 @@ can always tell which path was taken:
    found them correctly. This was found by actually running it, not
    assumed from documentation, and is why the explicit form is used.
 
-3. **Otherwise, honestly reported as `notestsfound`.** `rai test` never
+4. **Otherwise, honestly reported as `notestsfound`.** `rai test` never
    counts "nothing to run" as a pass dressed up as success, and never
    invents a result for a target it has no real way to test.
 
@@ -193,22 +205,50 @@ every target's configured or default timeout for that invocation (useful
 in CI to fail fast rather than trusting a possibly-generous per-project
 default).
 
+### Adapter-native test capability
+
+Between step 1 (explicit config) and step 2 (convention detection)
+above, `rai test` also checks whether the target's adapter itself
+declares the `test` operation in its manifest's `capabilities.operations`
+— a genuine adapter-protocol capability, not project-level config. Today,
+`python-backend` is the only adapter that declares it: for each
+component built for the target, it looks for a sibling
+`<stem>_test.py` file next to the component's real source file (e.g.
+`service.py`'s tests live in `service_test.py`) and, if present, runs it
+directly with the same real Python interpreter running the adapter
+itself — no extra dependency (`pytest`, etc.) assumed; a plain script
+using `unittest.main()` (which already exits non-zero on failure) is
+enough. The real request/response wire protocol carries this: a `Test`
+operation request shaped exactly like `Compile`'s, and a response with
+an explicit `test_ran: true/false` field so "a real test executed and
+failed" (`status: error`) is never confused with "this adapter looked
+and found nothing to test" (`status: ok`, `test_ran: false`) — the
+latter falls through to convention detection exactly as if the adapter
+declared no `test` capability at all, rather than being reported as a
+pass.
+
+This is deliberately scoped: it is the adapter *checking for and running
+a real test file*, not a general test-authoring framework. See
+`crates/omni-adapter-api/src/adapter.rs`'s `Adapter::test`/`TestOutcome`
+for the trait contract any future adapter implements the same way, and
+`adapters/python-backend/adapter.py`'s `sibling_test_path`/
+`run_test_script` for the real implementation.
+
 ### What this is not
 
-- Not a per-component unit-test framework. Today's adapters compile a
-  single component source file directly (there is no per-component
-  `Cargo.toml`/`package.json` of its own) — see `docs/architecture.md`.
-  `rai test` operates at the *target* level, running whatever real test
-  suite exists for that target's language, exactly like a developer would
-  run it by hand.
-- Not a replacement for an adapter-native `test` *capability* in the
-  adapter protocol itself (an adapter declaring and implementing its own
-  `test` operation, the way it already does `validate`/`compile`). That
-  remains a real, open roadmap item — see `docs/roadmap.md` — and would
-  let a future adapter define its own test semantics beyond "run this
-  external command." The project-level config and convention detection
-  above is what exists today, and it is real, not a stand-in that pretends
-  to be that.
+- Not a per-component unit-test framework in the sense of a shared test
+  runner, fixture system, or assertion library this project provides —
+  each adapter that supports `test` defines its own real convention
+  (today: a sibling `_test.py` file for `python-backend`) and runs it
+  with that language's own real tooling.
+- Not yet implemented for every adapter. `go-backend`/`rust-backend`
+  compile to a real standalone executable directly (no interpreter
+  involved in running the component's own code), where `go test`/`cargo
+  test` operate at the whole-project level, not per-component — those
+  adapters still rely on project-level config/convention (step 1/3
+  above) rather than declaring `test` themselves. `node-backend`/
+  `typescript-backend` could adopt the same sibling-file convention
+  `python-backend` uses; not done yet, tracked in `docs/roadmap.md`.
 
 ## What's not covered yet
 

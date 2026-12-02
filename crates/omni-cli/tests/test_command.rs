@@ -172,3 +172,110 @@ fn the_json_flag_prints_the_same_report_that_was_written_to_disk() {
     let stdout = String::from_utf8(output).unwrap();
     assert!(stdout.contains("\"schema\": \"omniforge.dev/test-report/v1\""));
 }
+
+/// Real end-to-end project with a real component wired for `backend`,
+/// so `python-backend`'s adapter-native `test` operation (a sibling
+/// `<stem>_test.py` file -- see `docs/testing.md`) has something real to
+/// resolve against -- unlike `write_project`'s bare fixture above, which
+/// deliberately has no component and exists only to test project-level
+/// config/convention paths.
+fn write_wired_project(dir: &std::path::Path, test_file_contents: Option<&str>) {
+    fs::create_dir_all(dir.join("lib/components/svc.greeter")).unwrap();
+    fs::create_dir_all(dir.join("backend")).unwrap();
+    fs::write(
+        dir.join("omni.yaml"),
+        "schema: omniforge.dev/project/v1\nproject:\n  name: test-demo\n  version: 0.1.0\ntargets:\n  backend:\n    enabled: true\n    adapter: python-backend\n    entry: backend/service.json\ncomponents:\n  directory: lib/components\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("backend/service.json"),
+        r#"{"schema": "omniforge.dev/backend-app/v1", "service": "svc.greeter", "inputs": {}}"#,
+    )
+    .unwrap();
+    fs::write(
+        dir.join("lib/components/svc.greeter/component.yaml"),
+        "schema: omniforge.dev/component/v1\nname: svc.greeter\nversion: 1.0.0\nkind: service\ninterface:\n  inputs: {}\nimplementations:\n  backend:\n    adapter: python-backend\n    source: ./service.py\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("lib/components/svc.greeter/service.py"),
+        "print('hello')\n",
+    )
+    .unwrap();
+    if let Some(contents) = test_file_contents {
+        fs::write(
+            dir.join("lib/components/svc.greeter/service_test.py"),
+            contents,
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn a_real_adapter_native_test_passes_via_pythons_sibling_test_convention() {
+    let dir = tempfile::tempdir().unwrap();
+    write_wired_project(
+        dir.path(),
+        Some("import unittest\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(1 + 1, 2)\n\nif __name__ == '__main__':\n    unittest.main()\n"),
+    );
+
+    bin()
+        .current_dir(dir.path())
+        .arg("test")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("PASSED"));
+
+    let report: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(dir.path().join("dist/test-report.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(report["targets"][0]["status"], "passed");
+    assert_eq!(report["targets"][0]["source"], "adapter:python-backend");
+}
+
+#[test]
+fn a_real_adapter_native_test_fails_with_a_real_traceback_captured() {
+    let dir = tempfile::tempdir().unwrap();
+    write_wired_project(
+        dir.path(),
+        Some("import unittest\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(1 + 1, 3)\n\nif __name__ == '__main__':\n    unittest.main()\n"),
+    );
+
+    bin()
+        .current_dir(dir.path())
+        .arg("test")
+        .assert()
+        .failure()
+        .stdout(predicate::str::contains("FAILED"));
+
+    let report: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(dir.path().join("dist/test-report.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(report["targets"][0]["status"], "failed");
+    assert_eq!(report["targets"][0]["source"], "adapter:python-backend");
+    assert!(report["targets"][0]["stderr_tail"]
+        .as_str()
+        .unwrap()
+        .contains("AssertionError"));
+}
+
+#[test]
+fn with_no_sibling_test_file_the_adapter_native_path_honestly_falls_through() {
+    let dir = tempfile::tempdir().unwrap();
+    write_wired_project(dir.path(), None);
+
+    bin()
+        .current_dir(dir.path())
+        .arg("test")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("no tests were run"));
+
+    let report: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(dir.path().join("dist/test-report.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(report["targets"][0]["status"], "notestsfound");
+}

@@ -7,14 +7,21 @@
 //! 1. An explicit `test.targets.<name>` entry in rai.yaml (`command`,
 //!    optional `cwd`, optional `timeout_secs`) -- always wins when present,
 //!    run exactly as written, no shell.
-//! 2. Absent that, a documented, adapter-specific convention (see
+//! 2. Absent that, the target's adapter's own real `test` operation, for
+//!    an adapter that declares it (today: `python-backend`, which looks
+//!    for a component's own `<stem>_test.py` sibling file -- a genuine
+//!    adapter-protocol capability, not project-level config). If the
+//!    adapter declares `test` but finds nothing to run for this specific
+//!    component, this falls through to step 3, exactly like an adapter
+//!    that doesn't declare `test` at all.
+//! 3. Absent that, a documented, adapter-specific convention (see
 //!    `docs/testing.md`): `cargo test` for `rust-backend`/`windows-desktop`
 //!    when a `Cargo.toml` exists, `go test ./...` for `go-backend` when a
 //!    `go.mod` exists, `npm test` for `node-backend`/`typescript-backend`
 //!    when `package.json` declares a non-placeholder `scripts.test`, and
 //!    `pytest`/`python -m unittest discover` for `python-backend` when a
 //!    `tests/` directory exists.
-//! 3. Otherwise the target is honestly reported as `NoTestsFound` -- not
+//! 4. Otherwise the target is honestly reported as `NoTestsFound` -- not
 //!    silently skipped, not faked as passing.
 //!
 //! Every command that does run goes through
@@ -23,6 +30,8 @@
 //! every other external tool invocation in this project.
 
 use crate::diag_print;
+use crate::orchestrator;
+use crate::registry;
 use omni_adapter_api::process::{controlled_env, known_aliases, resolve_executable, run_tool};
 use omni_core::loader;
 use omni_core::spec::project::TargetTestConfig;
@@ -70,7 +79,7 @@ pub fn run(
     if comp_diags.has_errors() {
         return 1;
     }
-    let _ = components;
+    let adapters = registry::built_in_adapters();
 
     let enabled: Vec<String> = loaded
         .file
@@ -107,6 +116,61 @@ pub fn run(
         let adapter_id = cfg.and_then(|c| c.adapter.clone());
 
         let explicit = loaded.file.test.targets.get(t).cloned();
+
+        if explicit.is_none() {
+            let supports_adapter_test = adapter_id.as_deref().is_some_and(|id| {
+                adapters.iter().any(|a| {
+                    a.manifest().id == id && a.manifest().capabilities.supports_operation("test")
+                })
+            });
+            if supports_adapter_test {
+                let outcome = orchestrator::test_target(&loaded, t, &components, &adapters);
+                if outcome.ran {
+                    let diag_items = outcome.diagnostics.items();
+                    let stderr_tail = diag_items
+                        .iter()
+                        .filter_map(|d| d.explanation.as_deref())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    let message = diag_items
+                        .iter()
+                        .map(|d| format!("{}: {}", d.code, d.message))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    let adapter_label = adapter_id.clone().unwrap_or_default();
+                    let status = if outcome.passed {
+                        println!("==> testing target '{t}' (adapter:{adapter_label}): PASSED");
+                        TestStatus::Passed
+                    } else {
+                        println!("    target '{t}': FAILED (adapter:{adapter_label})");
+                        if !message.is_empty() {
+                            eprintln!("    {}", indent(&message));
+                        }
+                        TestStatus::Failed
+                    };
+                    results.push(TargetTestResult {
+                        target: t.clone(),
+                        status,
+                        command: None,
+                        exit_code: None,
+                        duration_ms: 0,
+                        source: format!("adapter:{adapter_label}"),
+                        stdout_tail: String::new(),
+                        stderr_tail: tail(&stderr_tail),
+                        message: if message.is_empty() {
+                            None
+                        } else {
+                            Some(message)
+                        },
+                    });
+                    continue;
+                }
+                // Adapter declares `test` but found nothing to run for
+                // this component -- fall through exactly like an
+                // adapter without the capability at all.
+            }
+        }
+
         let (command, cwd_rel, timeout_secs, source): (Vec<String>, Option<String>, u64, String) =
             if let Some(TargetTestConfig {
                 command,

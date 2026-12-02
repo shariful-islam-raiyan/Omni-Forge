@@ -474,6 +474,7 @@ fn materialize_script(
 struct RunResult {
     diagnostics: Diagnostics,
     artifacts: Vec<Artifact>,
+    test_ran: Option<bool>,
 }
 
 impl RunResult {
@@ -483,6 +484,7 @@ impl RunResult {
         Self {
             diagnostics,
             artifacts: Vec::new(),
+            test_ran: None,
         }
     }
 }
@@ -572,6 +574,7 @@ impl ProcessAdapter {
 
     fn interpret_response(&self, ctx: &BuildContext, response: AdapterResponse) -> RunResult {
         let mut diagnostics = Diagnostics::new();
+        let test_ran = response.test_ran;
         for d in response.diagnostics {
             diagnostics.push(d);
         }
@@ -590,6 +593,7 @@ impl ProcessAdapter {
                 RunResult {
                     diagnostics,
                     artifacts: Vec::new(),
+                    test_ran,
                 }
             }
             ResponseStatus::Ok => {
@@ -617,11 +621,13 @@ impl ProcessAdapter {
                     RunResult {
                         diagnostics,
                         artifacts: Vec::new(),
+                        test_ran,
                     }
                 } else {
                     RunResult {
                         diagnostics,
                         artifacts,
+                        test_ran,
                     }
                 }
             }
@@ -684,6 +690,20 @@ impl Adapter for ProcessAdapter {
         let result = self.run(ctx, Operation::Compile);
         CompileOutput {
             artifacts: result.artifacts,
+            diagnostics: result.diagnostics,
+        }
+    }
+
+    fn test(&self, ctx: &BuildContext) -> crate::adapter::TestOutcome {
+        let result = self.run(ctx, Operation::Test);
+        // Absence of `test_ran` is treated as "yes, something ran" --
+        // the safe default, since the alternative (treating an
+        // unmarked real failure as "nothing to test") would silently
+        // hide a genuine test failure as a harmless no-op.
+        let ran = result.test_ran.unwrap_or(true);
+        crate::adapter::TestOutcome {
+            ran,
+            passed: ran && !result.diagnostics.has_errors(),
             diagnostics: result.diagnostics,
         }
     }

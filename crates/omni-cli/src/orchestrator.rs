@@ -7,7 +7,7 @@
 //! own name (`.omniforge/cache/<target>/...`, `dist/<target>/...`), so
 //! concurrent targets cannot collide on disk.
 
-use omni_adapter_api::{Adapter, BuildContext};
+use omni_adapter_api::{Adapter, BuildContext, TestOutcome};
 use omni_core::cache::{BuildCache, CacheKeyBuilder};
 use omni_core::diagnostics::Diagnostic;
 use omni_core::fsutil::sha256_file;
@@ -431,4 +431,78 @@ fn compute_cache_key(
     }
 
     Ok(key.finish())
+}
+
+/// Runs `target_name`'s adapter's own real `test` operation, for an
+/// adapter whose manifest declares it (callers must check
+/// `capabilities.supports_operation("test")` before calling this, same
+/// convention as every other adapter capability). Resolves components
+/// and the entry path the same way `build_target` does, but
+/// deliberately skips contract validation and the build cache -- a
+/// test run doesn't build anything new (compilation is `build_target`'s
+/// job) and doesn't need either.
+///
+/// Any resolution failure (unresolvable target/adapter, no component
+/// wired for this target, an unsafe entry/output path) is treated the
+/// same as "the adapter found nothing to test" --
+/// [`TestOutcome::not_run`] -- rather than a hard error: lacking a
+/// resolvable component for this target isn't a defect in the adapter's
+/// *test* capability specifically, and the caller's own convention-
+/// detection/`notestsfound` fallback (see `docs/testing.md`) is the
+/// right place to report it, exactly as if this adapter never declared
+/// `test` support at all.
+pub fn test_target(
+    loaded: &LoadedProject,
+    target_name: &str,
+    components: &[ComponentManifest],
+    adapters: &[Box<dyn Adapter + Send + Sync>],
+) -> TestOutcome {
+    let Some(target_cfg) = loaded.file.targets.get(target_name) else {
+        return TestOutcome::not_run();
+    };
+    let Some(adapter_id) = &target_cfg.adapter else {
+        return TestOutcome::not_run();
+    };
+    let Some(adapter) = adapters.iter().find(|a| &a.manifest().id == adapter_id) else {
+        return TestOutcome::not_run();
+    };
+
+    let adapter_manifests: Vec<AdapterManifest> =
+        adapters.iter().map(|a| a.manifest().clone()).collect();
+
+    let roots: Vec<String> = components
+        .iter()
+        .filter(|c| c.implementations.contains_key(target_name))
+        .map(|c| c.name.clone())
+        .collect();
+    if roots.is_empty() {
+        return TestOutcome::not_run();
+    }
+
+    let Ok(plan) = resolver::resolve(components, &adapter_manifests, target_name, &roots) else {
+        return TestOutcome::not_run();
+    };
+
+    let entry_path = match &target_cfg.entry {
+        Some(rel) => match safe_join(&loaded.root, rel) {
+            Ok(p) => Some(p),
+            Err(_) => return TestOutcome::not_run(),
+        },
+        None => None,
+    };
+
+    let per_target_output_rel = format!("{}/{}", loaded.file.build.output, target_name);
+    let Ok(output) = OutputDir::resolve(&loaded.root, &per_target_output_rel) else {
+        return TestOutcome::not_run();
+    };
+
+    let ctx = BuildContext {
+        project_root: loaded.root.clone(),
+        target: target_name.to_string(),
+        entry_path,
+        output,
+        components: plan.components,
+    };
+
+    adapter.test(&ctx)
 }

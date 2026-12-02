@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — A real adapter-native `test` capability, and the rest of the CI investigation
+
+- **`rai test` now has a genuine adapter-native test capability**, not
+  just project-level config/convention detection. Added `Operation::Test`
+  handling to the out-of-process wire protocol (a `test_ran: bool`
+  response field distinguishes "a real test executed and failed" from
+  "the adapter looked and found nothing to test" — the latter falls
+  through to convention detection exactly as if the adapter never
+  declared `test` at all, never counted as a pass). `python-backend` is
+  the first adapter to implement it for real: it looks for a component's
+  own sibling `<stem>_test.py` file and runs it directly with the same
+  Python interpreter running the adapter itself. New `Adapter::test`/
+  `TestOutcome` trait contract in `omni-adapter-api`, a new
+  `orchestrator::test_target` resolution path (deliberately skips
+  contract validation/build caching, neither of which a test run needs),
+  and 3 new end-to-end tests proving a real pass, a real failure with a
+  captured traceback, and a correct, honest fall-through when no sibling
+  test file exists. See `docs/testing.md`.
+- Fixed a real, observed CI flake unrelated to the above: a test
+  asserting a freshly-picked ephemeral port stays bindable raced with
+  every *other* concurrently-running test that also calls
+  `pick_free_port()` and lost, on a loaded `ubuntu-latest` runner — the
+  function's own doc comment already discloses this exact TOCTOU window
+  as accepted or local dev tooling; the test now retries a few times
+  rather than failing on the first unlucky draw, without weakening what
+  it actually verifies.
+
 ## Unreleased — Root-caused the long-standing CI failures: three real, distinct bugs, not "flaky"
 
 A fresh audit of this repository's actual GitHub Actions run history (26

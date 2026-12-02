@@ -514,7 +514,20 @@ mod tests {
 
     #[test]
     fn pick_free_port_returns_a_bindable_port() {
-        let port = pick_free_port().expect("pick a port");
-        assert!(TcpListener::bind(("127.0.0.1", port)).is_ok());
+        // pick_free_port()'s own doc comment is explicit that there is a
+        // real, accepted TOCTOU window between picking a port and a
+        // caller rebinding it -- this test hit that window for real on a
+        // loaded CI runner (observed, not hypothetical: many other tests
+        // in this same binary call pick_free_port() concurrently). A few
+        // retries tests the real guarantee ("usually get a genuinely free
+        // port back") without either weakening it or making the test
+        // itself flaky over an inherently probabilistic operation.
+        for _ in 0..5 {
+            let port = pick_free_port().expect("pick a port");
+            if TcpListener::bind(("127.0.0.1", port)).is_ok() {
+                return;
+            }
+        }
+        panic!("pick_free_port() did not return a bindable port in 5 attempts");
     }
 }

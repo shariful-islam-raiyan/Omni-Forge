@@ -32,6 +32,29 @@ pub struct CompileOutput {
     pub diagnostics: Diagnostics,
 }
 
+/// Result of [`Adapter::test`]. `ran: false` means the adapter looked for
+/// something to test against this specific component and genuinely found
+/// nothing (e.g. no sibling test file) — distinct from `ran: true,
+/// passed: false`, where a real test actually executed and failed. A
+/// caller that sees `ran: false` should fall back to its own
+/// project-level test configuration/convention detection (see
+/// `docs/testing.md`), not report a pass.
+pub struct TestOutcome {
+    pub ran: bool,
+    pub passed: bool,
+    pub diagnostics: Diagnostics,
+}
+
+impl TestOutcome {
+    pub fn not_run() -> Self {
+        Self {
+            ran: false,
+            passed: false,
+            diagnostics: Diagnostics::new(),
+        }
+    }
+}
+
 /// Everything `rai dev` needs to start one target's build output as a
 /// long-running dev server. Returned by [`Adapter::dev_serve_plan`].
 pub struct DevServePlan {
@@ -83,5 +106,19 @@ pub trait Adapter {
         _output_dir: &Path,
     ) -> Option<Result<DevServePlan, Diagnostic>> {
         None
+    }
+
+    /// Runs this adapter's own, real test capability against `ctx`'s
+    /// components, for an adapter whose manifest declares the `test`
+    /// operation. Callers must check
+    /// `manifest().capabilities.supports_operation("test")` before
+    /// calling this — the default implementation (every adapter that
+    /// does not declare `test`) returns [`TestOutcome::not_run`], the
+    /// same honest "nothing ran" outcome a declaring adapter returns
+    /// when it finds nothing to test, so a caller that forgets the
+    /// capability check still gets a safe, non-misleading result rather
+    /// than a silent panic or a faked pass.
+    fn test(&self, _ctx: &BuildContext) -> TestOutcome {
+        TestOutcome::not_run()
     }
 }

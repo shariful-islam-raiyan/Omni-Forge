@@ -9,6 +9,6 @@ pub mod devserver;
 pub mod process;
 pub mod protocol;
 
-pub use adapter::{Adapter, Artifact, BuildContext, CompileOutput, DevServePlan};
+pub use adapter::{Adapter, Artifact, BuildContext, CompileOutput, DevServePlan, TestOutcome};
 pub use devserver::{pick_free_port, ManagedProcess, ReadyCheck, StopOutcome};
 pub use process::{known_aliases, resolve_executable, ProcessAdapter};

@@ -44,7 +44,7 @@ def diagnostic(code, message, severity="error", **extra):
     return entry
 
 
-def respond(request_id, status, diagnostics=None, artifacts=None):
+def respond(request_id, status, diagnostics=None, artifacts=None, test_ran=None):
     payload = {
         "protocol": PROTOCOL_VERSION,
         "request_id": request_id,
@@ -52,6 +52,8 @@ def respond(request_id, status, diagnostics=None, artifacts=None):
         "diagnostics": diagnostics or [],
         "artifacts": artifacts or [],
     }
+    if test_ran is not None:
+        payload["test_ran"] = test_ran
     sys.stdout.write(json.dumps(payload))
     sys.stdout.write("\n")
     sys.stdout.flush()
@@ -180,6 +182,58 @@ def merge_inputs(interface, entry_inputs, component_name):
     return merged, diagnostics
 
 
+def sibling_test_path(source_path):
+    """The documented adapter-native test convention for python-backend:
+    a component's own test file, if it has one, is named
+    `<stem>_test.py` next to its real source file -- e.g. `service.py`'s
+    tests live in `service_test.py`. Returns None if `source_path`
+    doesn't end in `.py` (should not happen; components are validated as
+    `.py` files already) rather than guessing."""
+    if not source_path.endswith(".py"):
+        return None
+    return source_path[: -len(".py")] + "_test.py"
+
+
+def run_test_script(test_path, project_root, timeout_s, component_name):
+    """Runs a component's own test file directly with the same real
+    interpreter running this adapter -- no extra test-runner dependency
+    (pytest, unittest's own CLI wrapper, ...) is assumed to be
+    installed; a component's test file is expected to be a plain script
+    that exits non-zero on failure (e.g. via `unittest.main()`, which
+    already does exactly that)."""
+    try:
+        result = subprocess.run(
+            [sys.executable, test_path],
+            cwd=project_root,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+        )
+    except subprocess.TimeoutExpired:
+        return [diagnostic(
+            "E-PYADAPTER-TEST-TIMEOUT",
+            f"test script '{test_path}' did not finish within {timeout_s:.1f}s",
+            component=component_name,
+        )]
+    except OSError as e:
+        return [diagnostic(
+            "E-PYADAPTER-TEST-EXECUTION-FAILED",
+            f"failed to start test script '{test_path}': {e}",
+            component=component_name,
+        )]
+
+    if result.returncode != 0:
+        tail = ((result.stderr or "") + (result.stdout or ""))[-2000:]
+        return [diagnostic(
+            "E-PYADAPTER-TEST-FAILED",
+            f"test script '{test_path}' exited with status {result.returncode}",
+            component=component_name,
+            explanation=tail or None,
+        )]
+
+    return []
+
+
 def run_backend_script(source_path, config_path, project_root, timeout_s, component_name):
     """Returns (stdout_text, diagnostics). diagnostics containing an error
     means the script did not produce usable output."""
@@ -273,11 +327,11 @@ def handle(request):
         return
 
     operation = request.get("operation")
-    if operation not in ("validate", "compile"):
+    if operation not in ("validate", "compile", "test"):
         respond(request_id, "error", [diagnostic(
             "E-PYADAPTER-UNSUPPORTED-OPERATION",
             f"operation '{operation}' is not supported by the {ADAPTER_ID} adapter",
-            suggestion="supported operations: validate, compile",
+            suggestion="supported operations: validate, compile, test",
         )])
         return
 
@@ -332,6 +386,24 @@ def handle(request):
 
     if operation == "validate":
         respond(request_id, "ok", diagnostics)
+        return
+
+    if operation == "test":
+        test_path = sibling_test_path(primary["source_path"])
+        if test_path is None or not os.path.isfile(test_path):
+            # Honest "nothing to test" -- the project-level convention/
+            # config fallback in `rai test` takes over from here (see
+            # docs/testing.md). Not an error: a component is not
+            # required to have a test file.
+            respond(request_id, "ok", diagnostics, test_ran=False)
+            return
+        timeout_s = max(1.0, (request.get("timeout_ms", 30000) / 1000.0) - 2.0)
+        test_diagnostics = run_test_script(test_path, project_root, timeout_s, primary["name"])
+        diagnostics.extend(test_diagnostics)
+        if has_error(test_diagnostics):
+            respond(request_id, "error", diagnostics, test_ran=True)
+        else:
+            respond(request_id, "ok", diagnostics, test_ran=True)
         return
 
     try:

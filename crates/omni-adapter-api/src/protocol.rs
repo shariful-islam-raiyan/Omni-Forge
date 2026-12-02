@@ -69,6 +69,13 @@ pub struct AdapterResponse {
     pub diagnostics: Vec<Diagnostic>,
     #[serde(default)]
     pub artifacts: Vec<String>,
+    /// Only meaningful for an `Operation::Test` response: whether a real
+    /// test actually ran for the requested component. `Some(false)` means
+    /// the adapter looked and found nothing to test (e.g. no sibling test
+    /// file) — a distinct, honest outcome from `status: Error` (a real
+    /// test ran and failed). Absent/`None` for every other operation.
+    #[serde(default)]
+    pub test_ran: Option<bool>,
 }
 
 impl AdapterRequest {

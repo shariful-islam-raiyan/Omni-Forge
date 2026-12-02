@@ -254,6 +254,42 @@ below for `python-backend` itself, and for the same reason: the script
 being started is this repository's own reviewed example code (or a
 project's own backend component), not third-party input.
 
+## `rai test`'s trust model
+
+`rai test` (see [testing.md](testing.md)) runs either an explicit
+`test.targets.<name>.command` from `omni.yaml`, or a documented,
+convention-detected command (`cargo test`, `go test`, `npm test`,
+`pytest`/`unittest`). Worth stating plainly: **this is the project's own
+configuration, run with the project's own ambient toolchain, exactly as
+a developer would type it by hand** — the same trust level as any build
+tool reading a `Makefile`, an `npm` `scripts` block, or a `Cargo.toml`
+build script. `rai test` does not sandbox, restrict, or sanitize the
+configured command in any way beyond the same primitives every other
+external tool invocation in this project uses:
+
+- **No shell** — `run_tool` (`omni_adapter_api::process::run_tool`)
+  spawns `Command::new(command[0]).args(&command[1..])` directly; the
+  command array from `omni.yaml` is never concatenated into a string a
+  shell would reparse.
+- **Controlled environment** — `controlled_env()`, same allowlist as
+  every other subprocess in this project; no secrets, no arbitrary
+  inherited variables.
+- **Path-safe `cwd`** — an explicit `test.targets.<name>.cwd` is
+  resolved via `omni_core::paths::safe_join` against the project root
+  before use; it cannot escape the project directory via `..` or an
+  absolute path.
+- **Enforced timeout** — the same kill-on-timeout behavior as every
+  other `run_tool` caller.
+
+What this does **not** do, and is not intended to: prevent a project's
+own `omni.yaml` from naming an arbitrary executable. That is not a
+vulnerability in the usual sense — anyone who can edit `omni.yaml` can
+already edit the project's own source and run anything they want on
+their own machine — but it is worth being explicit that `rai test` grants
+no additional privilege and provides no isolation from the project
+owner's own configuration, the same way `npm test`/`cargo test` don't
+sandbox a `package.json`/`Cargo.toml`'s own scripts either.
+
 ## What's explicitly NOT implemented (don't assume otherwise)
 
 - **Plain `safe_join` is still purely lexical by design** — it never calls
