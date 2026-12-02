@@ -17,7 +17,7 @@ your use case is more useful than a duplicate request)
 If this is a new adapter/target, please include:
 - Target language/platform
 - Required toolchain
-- How you'd expect `omni build`/`omni dev`/`omni check` to behave for it
+- How you'd expect `rai build`/`rai dev`/`rai check` to behave for it
 - Whether you're able to help implement or test it
 
 **Why this matters to you** (a real use case helps prioritize)

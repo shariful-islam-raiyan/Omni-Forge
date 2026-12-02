@@ -1,4 +1,4 @@
-//! The `omni` CLI as a library, so its command wiring and adapter
+//! The `rai` CLI as a library, so its command wiring and adapter
 //! registration can be exercised directly from integration tests (not only
 //! black-box through the compiled binary) — see
 //! `docs/decisions/0004-cli-lib-split.md` for why.
@@ -17,7 +17,7 @@ use std::process::ExitCode;
 
 #[derive(Parser)]
 #[command(
-    name = "omni",
+    name = "rai",
     version,
     about = "OmniForge: one project spec, multiple build targets."
 )]
@@ -60,10 +60,20 @@ pub enum Command {
         #[arg(long = "port", value_name = "TARGET=PORT")]
         port: Vec<String>,
     },
-    /// Run project tests via adapters that support the 'test' operation.
-    Test,
+    /// Run real tests for one or more targets: an explicit `test:` command
+    /// from rai.yaml, or (absent that) an auto-detected real test-runner
+    /// convention for the target's toolchain (cargo test, go test, npm
+    /// test, pytest/unittest). Omit targets to test every enabled target.
+    Test {
+        targets: Vec<String>,
+        #[arg(long)]
+        json: bool,
+        /// Override every target's configured/default timeout, in seconds.
+        #[arg(long)]
+        timeout_secs: Option<u64>,
+    },
     /// Archive an already-built target's output directory into a single
-    /// distributable .zip file (dist/<target>.zip). Run 'omni build
+    /// distributable .zip file (dist/<target>.zip). Run 'rai build
     /// <target>' first.
     Package { target: String },
     /// Remove the project's build output directory.
@@ -134,7 +144,11 @@ pub fn run() -> ExitCode {
             allow_partial,
         } => commands::build::run(&cwd, &target, allow_partial),
         Command::Dev { targets, port } => commands::dev::run(&cwd, &targets, &port),
-        Command::Test => commands::test::run(&cwd),
+        Command::Test {
+            targets,
+            json,
+            timeout_secs,
+        } => commands::test::run(&cwd, &targets, json, timeout_secs),
         Command::Package { target } => commands::package::run(&cwd, &target),
         Command::Clean => commands::clean::run(&cwd),
         Command::Seo { action } => match action {

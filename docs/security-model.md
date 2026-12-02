@@ -6,14 +6,14 @@ warns against, so: nothing below is aspirational.
 
 ## Threat model
 
-OmniForge, as shipped, runs as the `omni` CLI process plus, per build, at
+OmniForge, as shipped, runs as the `rai` CLI process plus, per build, at
 most one short-lived child process per out-of-process adapter it invokes
 (today: `python-backend` and `node-backend`, each spawned once per
 `validate`/`compile` call,
 and — a different style, see below — `android-gradle`'s real Gradle
 invocation during `compile()`) — operating on a project directory the
-invoking user already controls. `omni build`/`omni check` never leave a
-process running afterward. `omni dev` is the one exception: for the
+invoking user already controls. `rai build`/`rai check` never leave a
+process running afterward. `rai dev` is the one exception: for the
 duration it runs, it may additionally supervise a real, long-lived child
 process (a `dev`-capable adapter's backend dev server) and/or a static
 file server, both bound to `127.0.0.1` only. The things worth defending
@@ -23,14 +23,14 @@ against today are:
    trying to make OmniForge read or write outside the project directory.
 2. A component template trying to inject unescaped HTML/script content
    into generated output via a crafted input value.
-3. `omni clean` being pointed at the wrong directory and deleting
+3. `rai clean` being pointed at the wrong directory and deleting
    something it shouldn't.
 4. The dev server being asked for a path outside its serve root.
 5. An out-of-process adapter's child process hanging, crashing, returning
    garbage, or claiming to have written files it didn't actually write.
 6. An adapter child process inheriting more of the parent's environment
    or privileges than it needs.
-7. `omni dev`'s long-lived child process outliving the `omni` process
+7. `rai dev`'s long-lived child process outliving the `rai` process
    that started it (a leaked/orphaned server after Ctrl-C, a crash, or a
    panic).
 8. `android-gradle`'s real Gradle invocation, which (unlike every other
@@ -80,8 +80,8 @@ against today are:
   confirms the fix doesn't reject ordinary internal symlinked structure.
   All three ran for real on this project's own development machine (no
   "skipped: elevation required" path was hit).
-  `omni package`'s zip-target and zip-destination paths use
-  `safe_join_resolving_symlinks` for the same reason. `omni clean` was
+  `rai package`'s zip-target and zip-destination paths use
+  `safe_join_resolving_symlinks` for the same reason. `rai clean` was
   already safe: `OutputDir::remove_all` re-verifies canonical containment
   at delete time, not just at resolve time, and separately refuses to
   delete the project root itself.
@@ -98,7 +98,7 @@ against today are:
   `os.path.realpath` + `os.path.commonpath`) as defense in depth — tested
   directly in `crates/omni-cli/tests/python_backend_adapter.rs::
   unsafe_component_source_path_is_rejected`.
-- **Safe cleanup, with a bounded retry for a real Windows flake.** `omni
+- **Safe cleanup, with a bounded retry for a real Windows flake.** `rai
   clean` only ever calls `OutputDir::remove_all`, which re-verifies
   canonical containment at delete time (not just at resolve time) and
   explicitly refuses to delete the project root itself
@@ -159,7 +159,7 @@ against today are:
 - **No secrets in output.** Build reports, caches, and logs contain only
   file paths, sizes, SHA-256 hashes, and diagnostic text derived from
   project files — never environment variables or arbitrary process
-  output. `omni doctor`/`adapter list` only print adapter-declared tool
+  output. `rai doctor`/`adapter list` only print adapter-declared tool
   names and their own `--version` output, nothing else from the
   environment.
 - **Deterministic, pinned dependencies.** `Cargo.lock` is committed; CI
@@ -204,7 +204,7 @@ against the same checklist as `process.rs`/`devserver.rs`:
 
 This is the same trust boundary as `python-backend`: Gradle, the Android
 Gradle Plugin, and the Kotlin Gradle Plugin all run with the same
-privileges as the `omni` CLI itself. No sandboxing beyond
+privileges as the `rai` CLI itself. No sandboxing beyond
 argv/environment/working-directory/timeout control exists here either.
 Unlike `python-backend`'s script (embedded in this repository), Gradle
 and its plugins are **not** embedded — they are resolved from Google's/
@@ -213,9 +213,9 @@ already cached, which means (unlike every other adapter in this project)
 `android-gradle` can, on a cold cache, perform real network access during
 a build. This is disclosed here explicitly rather than left implicit.
 
-## `omni dev`'s long-lived process management (production, not test-only)
+## `rai dev`'s long-lived process management (production, not test-only)
 
-`crates/omni-adapter-api/src/devserver.rs::ManagedProcess` is what `omni
+`crates/omni-adapter-api/src/devserver.rs::ManagedProcess` is what `rai
 dev` uses to start and stop a real, long-lived backend dev server (see
 [dev-workflow.md](dev-workflow.md) and
 [ADR 0009](decisions/0009-unified-dev-process-lifecycle.md)). It was
@@ -231,13 +231,13 @@ is reviewed against the same checklist as `process.rs`:
   own already-verified artifact list and output directory, not
   user-suppliable strings.
 - **Bounded startup wait** — a readiness-line read has an explicit
-  timeout (`E-DEVSERVER-READY-TIMEOUT`); nothing here can hang `omni dev`'s
+  timeout (`E-DEVSERVER-READY-TIMEOUT`); nothing here can hang `rai dev`'s
   startup.
 - **Real cleanup, with a real attempt at graceful shutdown.** `stop(grace)`
   sends a platform-appropriate graceful signal first — `SIGTERM` on Unix
   (`libc::kill`), `CTRL_BREAK_EVENT` on Windows (`GenerateConsoleCtrlEvent`,
   targeted at the child's own process group via `CREATE_NEW_PROCESS_GROUP`
-  so it cannot affect the `omni` process itself or its console) — waits up
+  so it cannot affect the `rai` process itself or its console) — waits up
   to the configured grace period, then falls back to a hard kill
   (`SIGKILL`/`TerminateProcess`). `Drop` always hard-kills and reaps if the
   process is somehow still alive, so a panic in `omni-cli` can't leak an
@@ -246,7 +246,7 @@ is reviewed against the same checklist as `process.rs`:
   that ignores it is hard-killed within the bound) and the Windows path
   (same two outcomes, using `CTRL_BREAK_EVENT` instead — see
   `crates/omni-adapter-api/src/devserver.rs`'s unit tests), and once more
-  end-to-end against the real compiled `omni` binary with a genuine OS
+  end-to-end against the real compiled `rai` binary with a genuine OS
   `CTRL_BREAK_EVENT` delivered from outside the process.
 
 This is **process isolation, not a security sandbox** — same statement as
@@ -264,7 +264,7 @@ project's own backend component), not third-party input.
   places where `base` isn't guaranteed to exist or be canonical yet (e.g.
   computing the output path *before* `OutputDir::resolve` creates it).
   **This is no longer the function real writes go through.** Every actual
-  write (`OutputDir::join`, `omni package`, the dev server) now goes
+  write (`OutputDir::join`, `rai package`, the dev server) now goes
   through `safe_join_resolving_symlinks`, described above, which does
   consult the filesystem and does reject the escape — see that section for
   the real adversarial tests proving it. Fixed in code, not just in
@@ -273,7 +273,7 @@ project's own backend component), not third-party input.
 - **No sandboxing of adapter child processes.** `python-backend`'s child
   process (and `android-gradle`'s real Gradle invocation, and everything
   Gradle itself spawns/downloads during a build) runs with the same user
-  privileges as the `omni` CLI itself — argv/env/cwd control and a
+  privileges as the `rai` CLI itself — argv/env/cwd control and a
   timeout, but no seccomp, no container, no capability drop. This is
   honest because every adapter that exists is one this repository ships
   and reviews, not third-party code (see below) — but it means a process
@@ -359,6 +359,38 @@ project's own backend component), not third-party input.
   default `GITHUB_TOKEN` these jobs get can read the repository and
   nothing else — no job here pushes code, creates a release, or
   comments on a PR, so no job needs more.
+- **`persist-credentials: false` on every `actions/checkout` step.** The
+  default `actions/checkout` behavior writes the job's `GITHUB_TOKEN`
+  into the local git config so later `git` commands can use it; no step
+  in this workflow runs `git push`/`git fetch` against an authenticated
+  remote, so that credential has no legitimate use here and is now
+  disabled outright — one fewer thing a compromised build step (a
+  malicious transitive dependency's build script, for instance) could
+  exfiltrate.
+- **CI cache-poisoning mitigation (GitHub Actions `actions/cache`).**
+  Every job that caches `~/.cargo/registry`/`~/.cargo/git`/`target`
+  (keyed by `${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}`)
+  previously used the combined `actions/cache@v4` action, which both
+  restores *and saves* on every run — including a run triggered by a
+  `pull_request`. That is a real, documented risk class (GitHub's own
+  `actions/cache` documentation warns about it directly): a pull request
+  — including from a fork, which gets no secrets but still gets to run
+  this workflow — could populate a cache entry for a `Cargo.lock` hash
+  the base branch has never cached, and a later trusted run on `main`
+  with that same lockfile would then restore whatever the PR run put
+  there. This project carries no secrets in its environment and the
+  cached paths hold only compiled build artifacts, not credentials, so
+  the practical blast radius was already LOW (tampering with this
+  project's own non-secret build output, not secret exfiltration) — but
+  it was a real gap, not merely theoretical, and is now closed at the
+  workflow level rather than left as an accepted risk: every job now uses
+  `actions/cache/restore@v4` unconditionally (any run, including a fork
+  PR, may only ever *read* a cache) and a separate
+  `actions/cache/save@v4` step gated to
+  `if: github.event_name == 'push' && github.ref == 'refs/heads/main'`
+  (only a trusted push to the default branch may ever *write* one). A
+  pull request — trusted or not — can no longer influence what a later
+  `main` run restores.
 
 ## Reporting
 

@@ -1,5 +1,5 @@
 //! Production process-lifecycle management for long-running dev servers
-//! (e.g. the real HTTP process a `backend`-target adapter starts for `omni
+//! (e.g. the real HTTP process a `backend`-target adapter starts for `rai
 //! dev`).
 //!
 //! This generalizes a pattern that already existed, proven and tested, but

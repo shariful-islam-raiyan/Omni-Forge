@@ -32,7 +32,7 @@ pub struct CompileOutput {
     pub diagnostics: Diagnostics,
 }
 
-/// Everything `omni dev` needs to start one target's build output as a
+/// Everything `rai dev` needs to start one target's build output as a
 /// long-running dev server. Returned by [`Adapter::dev_serve_plan`].
 pub struct DevServePlan {
     pub executable: String,

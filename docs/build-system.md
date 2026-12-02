@@ -1,7 +1,7 @@
 # Build system
 
 `crates/omni-cli/src/orchestrator.rs::build_target` is the whole
-orchestrator today. One call builds one target; `omni build all` calls it
+orchestrator today. One call builds one target; `rai build all` calls it
 once per enabled target, sequentially. Everything below applies
 identically whether the resolved adapter runs in-process (`web-static`)
 or out-of-process (`python-backend`) — the orchestrator calls
@@ -15,11 +15,11 @@ has no branch for which kind it has.
    an `info`-level `I-BUILD-TARGET-DISABLED` (this is not a failure).
 2. Enabled but no `adapter` configured → `Failed`,
    `E-BUILD-MISSING-ADAPTER-CONFIG` (this should already have been caught
-   by `omni check`/project loading, but the orchestrator re-checks rather
+   by `rai check`/project loading, but the orchestrator re-checks rather
    than trusting the caller).
 3. Configured adapter not present in this CLI build's registry →
    `Unsupported`, `E-BUILD-ADAPTER-UNAVAILABLE`. **This is the path that
-   keeps `omni build all` honest**: an enabled target with no real adapter
+   keeps `rai build all` honest**: an enabled target with no real adapter
    is reported as unsupported, never silently skipped and never counted
    as a success.
 4. Compute roots (components implementing this target) and resolve them
@@ -29,10 +29,10 @@ has no branch for which kind it has.
    project root; resolve/create the per-target output directory
    `​<build.output>/<target>` as an `OutputDir` (canonicalized, verified
    inside the project root).
-6. **Validate-only mode** (`omni check`): call `adapter.validate(ctx)` and
+6. **Validate-only mode** (`rai check`): call `adapter.validate(ctx)` and
    stop — no cache, no files written beyond the (empty) output directory
    that `OutputDir::resolve` creates.
-7. **Compile mode** (`omni build`): compute the cache key (see
+7. **Compile mode** (`rai build`): compute the cache key (see
    [caching.md](caching.md)); on a hit, restore the cached tree and report
    `Success`/`cache: hit`; on a miss, call `adapter.compile(ctx)`.
 8. **Artifact verification**: every artifact the adapter reports is
@@ -43,11 +43,11 @@ has no branch for which kind it has.
 9. On success with caching enabled, the output tree is stored under the
    computed key for next time.
 
-## `omni build <target>` vs `omni build all`
+## `rai build <target>` vs `rai build all`
 
-- `omni build web` builds exactly one target; any non-`Success` status is
+- `rai build web` builds exactly one target; any non-`Success` status is
   a process exit code of 1.
-- `omni build all` builds every target with `enabled: true`. If any target
+- `rai build all` builds every target with `enabled: true`. If any target
   is `Failed`, the whole command fails (exit 1) regardless of flags. If
   one or more enabled targets are `Unsupported` (no adapter) and
   `--allow-partial` was **not** passed, the command also fails (exit 1) —
@@ -59,7 +59,7 @@ has no branch for which kind it has.
 ## Build report (`dist/build-report.json`)
 
 Schema: `specs/build-report.schema.json`. Written by `commands/build.rs`
-after every `omni build` invocation (for the targets attempted in that
+after every `rai build` invocation (for the targets attempted in that
 run). Fields: project name/version, RFC 3339 timestamp, overall `status`
 (`success`/`failed`/`partial`, derived in
 `BuildReport::new` from the per-target statuses — never set independently,
@@ -79,7 +79,7 @@ component graph, in dependency order). Across *multiple* targets,
 `commands::build` offers two paths, chosen by `omni.yaml`'s
 `build.parallel` field:
 
-- **`parallel: false` (default).** `omni build all`/an explicit target
+- **`parallel: false` (default).** `rai build all`/an explicit target
   list runs targets one after another — unchanged since this project's
   first release.
 - **`parallel: true`**, with more than one target to build: each target

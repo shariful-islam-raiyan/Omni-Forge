@@ -12,6 +12,17 @@ project:
   name: hello-web          # ^[a-z][a-z0-9-]{1,63}$
   version: 0.1.0           # semver-ish: \d+\.\d+\.\d+(-pre)?
 
+  framework:               # optional; `rai create`'s default template fills this in
+    name: OmniForge
+    creator: Shariful Islam Raiyan
+    repository: https://github.com/shariful-islam-raiyan/Omni-Forge
+
+  metadata:                # optional; this project's own info, distinct from `framework` above
+    description: A new application built with OmniForge
+    author: ""
+    email: ""
+    license: MIT
+
 targets:
   web:
     enabled: true
@@ -39,7 +50,24 @@ build:
 security:
   strict_adapter_permissions: true   # default shown; see security-model.md
   audit_dependencies: true           # default shown; not yet actively enforced (see roadmap)
+
+test:
+  targets:
+    backend:
+      command: ["pytest", "tests/"]  # required; run exactly as written, no shell
+      cwd: backend                   # optional; defaults to the project root
+      timeout_secs: 60               # optional; default 300
 ```
+
+`project.framework` and `project.metadata` are both entirely optional and
+read by nothing in the loader, resolver, or any adapter — they exist only
+so a project carries visible attribution (which framework it was built
+with, and separately, this project's own author/description/license).
+`framework` is filled in by `rai create`'s default template crediting
+OmniForge and its creator; `metadata` is the block meant for *you* to
+edit. See `docs/project-structure.md` and the generated project's own
+`README.md` for the full explanation. Neither block is required —
+omitting either keeps a project valid.
 
 Every top-level section except `schema`, `project`, and `targets` is
 optional and defaults as shown above (`crates/omni-core/src/spec/project.rs`).
@@ -48,7 +76,7 @@ Per-target `contract` and `dev` are themselves optional additions to the
 Runtime" milestone) — additive and fully backward compatible, so no schema
 version bump was needed: an `omni.yaml` written before they existed still
 validates unchanged, and omitting either on a given target keeps its old
-behavior (no build-time contract check; `omni dev` auto-picks a free port).
+behavior (no build-time contract check; `rai dev` auto-picks a free port).
 
 ## Validation
 
@@ -73,13 +101,13 @@ behavior (no build-time contract check; `omni dev` auto-picks a free port).
      direct `ProjectFile` construction, e.g. in tests).
 
 All three categories are returned together as `OmniError::Invalid(Vec<Diagnostic>)`
-so `omni check` can print every problem in one pass instead of stopping at
+so `rai check` can print every problem in one pass instead of stopping at
 the first.
 
 A target's `contract` is **not** checked here — it's a build-time
 dependency, not a project-load-time one: `crates/omni-cli/src/orchestrator.rs::build_target`
 resolves and schema-validates it (and feeds its bytes into that target's
-build cache key) as part of `omni build`/`omni check`'s per-target
+build cache key) as part of `rai build`/`rai check`'s per-target
 resolution pass, so an invalid contract fails that target's build with an
 `E-API-CONTRACT-*`/`E-SCHEMA-API-CONTRACT` diagnostic rather than being
 silently accepted at load time and only discovered later. See

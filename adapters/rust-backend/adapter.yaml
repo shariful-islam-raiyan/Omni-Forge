@@ -18,7 +18,7 @@ capabilities:
   # native executable (no interpreter needed to run it), via a real `rustc`
   # this adapter shells out to directly. `rustc` itself is not listed here
   # because it is already this entire project's own hard dependency (see
-  # `omni doctor`'s separate top-level "Rust toolchain" check) -- the same
+  # `rai doctor`'s separate top-level "Rust toolchain" check) -- the same
   # reasoning go-backend's adapter.yaml documents for not listing `go`.
   requires:
     - node

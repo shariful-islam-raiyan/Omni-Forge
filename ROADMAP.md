@@ -16,7 +16,7 @@ exists so the big picture is visible without opening `docs/`.
   interpreter), and `node-backend` (out-of-process, a real Node.js
   interpreter — see ADR 0012). The latter two are interchangeable per
   component for the `backend` target.
-- **A unified `omni dev`** that builds and serves every enabled target at
+- **A unified `rai dev`** that builds and serves every enabled target at
   once, managing a real backend dev-server process with graceful
   shutdown.
 - **A full-stack example** (`examples/hello-fullstack`) proving a web
@@ -26,7 +26,7 @@ exists so the big picture is visible without opening `docs/`.
 - **Component composition** (`composes` in `component.yaml`): one
   component's rendered output can be embedded inside another's — see
   `examples/navbar-demo` and ADR 0010.
-- **A real Android adapter** (`android-gradle`): `omni build android`
+- **A real Android adapter** (`android-gradle`): `rai build android`
   genuinely invokes a locally-discovered Gradle and produces a real,
   verified debug APK — see `examples/hello-android` and ADR 0011.
   Verified on Windows; macOS/Linux toolchain discovery is implemented but

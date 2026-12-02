@@ -23,12 +23,12 @@ bash scripts/verify.sh   # fmt + clippy + tests + end-to-end example builds
 
 Requires a stable Rust toolchain (see `rust-toolchain.toml`) and, for the
 `backend` target and its tests, a Python 3 interpreter on `PATH`
-(`python3`/`python`/the Windows `py` launcher) — run `omni doctor` to check.
+(`python3`/`python`/the Windows `py` launcher) — run `rai doctor` to check.
 
 The optional, additive real-browser suite (`integration-tests/browser/`)
 needs Node.js 18+ and is not required for most contributions — see
 [its README](integration-tests/browser/README.md) if you're touching
-`omni dev` or the full-stack example.
+`rai dev` or the full-stack example.
 
 ## Ground rules
 

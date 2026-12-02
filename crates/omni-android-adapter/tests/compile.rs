@@ -146,7 +146,7 @@ fn builds_a_real_apk_end_to_end() {
     // could not verify on GitHub-hosted CI runners. Running this test
     // unconditionally risks a real version-incompatibility failure (not a
     // bug in this adapter, but a CI-image mismatch) breaking the shared
-    // `cargo test --workspace` gate for every contributor. `omni doctor`
+    // `cargo test --workspace` gate for every contributor. `rai doctor`
     // and `scripts/verify.sh` still exercise the real thing on a machine
     // that opts in (see `docs/decisions/0011-android-gradle-adapter.md`
     // and `.github/workflows/ci.yml`'s separate, isolated `android` job).

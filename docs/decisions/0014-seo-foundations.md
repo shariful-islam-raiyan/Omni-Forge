@@ -6,7 +6,7 @@ Accepted.
 ## Context
 The assignment driving this milestone asked for a substantial SEO
 feature set: metadata, sitemap/robots, structured data, semantic/
-technical checks, and an `omni seo check`/`report` command — while
+technical checks, and an `rai seo check`/`report` command — while
 explicitly warning against overclaiming ("no framework can guarantee the
 highest Google ranking," "do not claim SEO-friendly output if the actual
 content is unavailable to search engines"). `web-static` (the only
@@ -30,7 +30,7 @@ SeoConfig`) — every field optional, nothing emitted with a guessed value:
   unconfigured (with an `I-WEB-SITEMAP-SKIPPED` diagnostic explaining
   why) was chosen over guessing or writing something technically present
   but wrong.
-- `omni seo check <target>`/`omni seo report <target>`
+- `rai seo check <target>`/`rai seo report <target>`
   (`crates/omni-cli/src/commands/seo.rs`): real checks against the
   already-built `dist/<target>/index.html` — title, description,
   viewport, canonical, single-`<h1>`, image `alt` text, indexability.
@@ -58,7 +58,7 @@ Two scope decisions were deliberate, not oversights:
   SSR/SSG for any other adapter (none render HTML at all). No ranking
   claim is made anywhere.
 - `examples/hello-web`'s `web/app.yaml` now carries a real `seo:` block
-  and passes `omni seo check web` for real — exercised by
+  and passes `rai seo check web` for real — exercised by
   `scripts/verify.sh`, not just unit tests.
 - Adding the `seo` field to the webapp schema is backward compatible:
   it's optional, and every existing example/test without it continues to

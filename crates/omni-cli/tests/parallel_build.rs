@@ -12,7 +12,7 @@ use std::fs;
 use std::path::Path;
 
 fn bin() -> Command {
-    Command::cargo_bin("omni").unwrap()
+    Command::cargo_bin("rai").unwrap()
 }
 
 fn node_available() -> bool {

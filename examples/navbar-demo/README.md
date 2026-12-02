@@ -32,9 +32,9 @@ in [ADR 0010](../../docs/decisions/0010-component-composition-via-slots.md).
 
 ```sh
 cd examples/navbar-demo
-omni check
-omni build web
-omni dev web
+rai check
+rai build web
+rai dev web
 ```
 
 Open the printed URL: a real navigation bar (rendered by `ui.navbar`,

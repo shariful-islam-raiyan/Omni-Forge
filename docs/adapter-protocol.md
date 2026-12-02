@@ -71,7 +71,7 @@ unsupported_operation_is_rejected_by_the_real_adapter`).
 ## Dev-serve capability (`adapter.yaml`'s optional `dev` block)
 
 Added in the "Unified Application Runtime" milestone (see
-[ADR 0009](decisions/0009-unified-dev-process-lifecycle.md)) so `omni dev`
+[ADR 0009](decisions/0009-unified-dev-process-lifecycle.md)) so `rai dev`
 can start an adapter's build *output* as a real, long-lived process —
 deliberately **not** a new wire-protocol operation (`compile` stays
 bounded, run-to-completion; the `Operation` enum's reserved `Run`/`Debug`/
@@ -202,7 +202,7 @@ not and should not standardize this across adapters.
 ## Trust and enablement policy for third-party adapters (still planned)
 
 **Not implemented.** `python-backend` is not a counterexample to this —
-its script is embedded in the `omni` binary at compile time
+its script is embedded in the `rai` binary at compile time
 (`crates/omni-cli/src/adapters/python_backend.rs`) and was reviewed as
 part of this repository, exactly like `web-static`'s Rust code. Only
 adapters `crates/omni-cli/src/registry.rs` explicitly constructs ever run;

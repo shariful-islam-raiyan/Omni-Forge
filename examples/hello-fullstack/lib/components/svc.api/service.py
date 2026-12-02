@@ -5,15 +5,15 @@ Dual-mode entry point:
   - Default, matching every other python-backend component in this repo:
     `python service.py <run-config.json>` prints the configured greeting
     `count` times and exits 0. This is the exact one-shot contract
-    `adapters/python-backend/adapter.py` drives during `omni build backend`
+    `adapters/python-backend/adapter.py` drives during `rai build backend`
     (see docs/component-specification.md) -- nothing about that path is
     different from examples/hello-backend.
 
   - `python service.py <run-config.json> --serve <port>` additionally
     starts a real stdlib HTTP server on 127.0.0.1:<port>, implementing the
     two endpoints declared in backend/api-contract.json: GET /api/greeting
-    and POST /api/echo. This mode is never invoked by `omni build`/`omni
-    check`/`omni dev` -- it exists so this example has a real, runnable
+    and POST /api/echo. This mode is never invoked by `rai build`/`rai
+    check`/`rai dev` -- it exists so this example has a real, runnable
     backend to point a browser or an integration test at. See
     examples/hello-fullstack/README.md for how to start it by hand, and
     docs/decisions/0007-backend-dev-server-is-example-scoped.md for why

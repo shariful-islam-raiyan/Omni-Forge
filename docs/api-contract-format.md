@@ -89,7 +89,7 @@ Two layers, both in `crates/omni-core/src/spec/api_contract.rs`:
    and deserializes it into an `ApiContract`. `ApiContract::operation(path, method)`
    looks up the declared operation for a given path/method. If a target
    declares `contract: backend/api-contract.json` in `omni.yaml`
-   (see [project-format.md](project-format.md)), `omni build`/`omni check`
+   (see [project-format.md](project-format.md)), `rai build`/`rai check`
    run this validation automatically as part of building that target — an
    invalid contract fails the build, and the contract's bytes are part of
    that target's build cache key (editing the contract busts the cache).

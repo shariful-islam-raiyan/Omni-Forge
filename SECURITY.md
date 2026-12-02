@@ -6,7 +6,7 @@ Please report security issues privately rather than opening a public
 issue — use GitHub's private vulnerability reporting
 (repository **Security** tab → **Report a vulnerability** at
 https://github.com/shariful-islam-raiyan/Omni-Forge/security/advisories/new).
-Include reproduction steps and the affected version (`omni --version`).
+Include reproduction steps and the affected version (`rai --version`).
 
 ## Security Model Summary
 
@@ -17,7 +17,7 @@ In short, today:
   spawned with safe argv, a controlled working directory, and a minimal
   environment allowlist (`python-backend`) — see
   `crates/omni-adapter-api/src/process.rs`. A build/check invocation is
-  always short-lived and bounded by an enforced timeout; `omni dev` may
+  always short-lived and bounded by an enforced timeout; `rai dev` may
   additionally supervise a real long-lived dev-server process for the
   duration it runs, with a graceful-then-hard-kill shutdown (see
   `crates/omni-adapter-api/src/devserver.rs`). Either way, every adapter
@@ -25,7 +25,7 @@ In short, today:
   third-party adapter loading.
 - All filesystem writes are confined to a canonicalized output directory; path
   traversal and symlink escapes are rejected.
-- `omni clean` never deletes anything outside the resolved, validated output
+- `rai clean` never deletes anything outside the resolved, validated output
   directory.
 - Component templates use escaped-substitution rendering only — there is no
   embedded script engine and no `eval`-like mechanism.

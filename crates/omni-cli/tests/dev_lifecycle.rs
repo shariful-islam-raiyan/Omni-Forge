@@ -1,4 +1,4 @@
-//! End-to-end tests for the unified `omni dev` process-lifecycle runtime
+//! End-to-end tests for the unified `rai dev` process-lifecycle runtime
 //! (`omni_cli::devrun`): real startup, real HTTP reachability on both the
 //! static web target and the real backend dev-server subprocess, real
 //! graceful shutdown with real child-process cleanup, and the documented
@@ -230,9 +230,9 @@ fn an_unexpected_backend_crash_while_running_is_detected_without_hanging_the_oth
     let dir = fresh_copy();
     // Overwrite the backend's component script with a dual-mode fixture
     // matching the real script's own convention (one-shot when `--serve`
-    // is absent -- which is what `omni build` actually invokes -- real
+    // is absent -- which is what `rai build` actually invokes -- real
     // server mode when present): it reports ready, then exits shortly
-    // after, simulating a real crash while `omni dev` is supervising it.
+    // after, simulating a real crash while `rai dev` is supervising it.
     let crashy = "import sys\nargs = sys.argv[1:]\nif '--serve' not in args:\n    print('ok')\n    sys.exit(0)\nport = int(args[args.index('--serve') + 1])\nprint(f'LISTENING {port}', flush=True)\nsys.exit(1)\n";
     std::fs::write(dir.path().join("lib/components/svc.api/service.py"), crashy)
         .expect("overwrite backend script with a crashy fixture");
@@ -274,7 +274,7 @@ fn an_unexpected_backend_crash_while_running_is_detected_without_hanging_the_oth
 }
 
 /// `ManagedProcess::stop`'s graceful-then-hard-kill guarantee, exercised
-/// through the real `omni dev` path rather than only at the unit level in
+/// through the real `rai dev` path rather than only at the unit level in
 /// `omni-adapter-api` -- the real backend script
 /// (`examples/hello-fullstack`'s `service.py`) is what actually gets
 /// stopped here, on whichever platform this test runs on.

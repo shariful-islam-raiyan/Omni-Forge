@@ -72,7 +72,7 @@ pub fn build_target(
             format!(
                 "target '{target_name}' requires adapter '{adapter_id}', which is not available in this build of OmniForge"
             ),
-        ).with_target(target_name).with_suggestion("run 'omni adapter list' to see available adapters"));
+        ).with_target(target_name).with_suggestion("run 'rai adapter list' to see available adapters"));
     };
 
     let adapter_manifests: Vec<AdapterManifest> =
@@ -134,7 +134,7 @@ pub fn build_target(
     // (see `docs/decisions/0009-unified-dev-process-lifecycle.md`): the
     // contract is schema-validated as part of *this* build (previously it
     // was only ever checked by a hand-written integration test, never by
-    // `omni build`/`omni check`), and its bytes feed the cache key below so
+    // `rai build`/`rai check`), and its bytes feed the cache key below so
     // editing the contract actually invalidates this target's cache.
     let contract_bytes = match &target_cfg.contract {
         Some(rel) => match safe_join(&loaded.root, rel) {

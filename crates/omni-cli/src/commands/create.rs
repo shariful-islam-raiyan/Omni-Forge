@@ -8,6 +8,8 @@ const TPL_HOME_TMPL: &str =
     include_str!("../../../../templates/basic/lib/components/ui.home/home.html.tmpl");
 const TPL_APP_YAML: &str = include_str!("../../../../templates/basic/web/app.yaml");
 const TPL_STYLE_CSS: &str = include_str!("../../../../templates/basic/public/style.css");
+const TPL_README: &str = include_str!("../../../../templates/basic/README.md");
+const TPL_LICENSE: &str = include_str!("../../../../templates/basic/LICENSE");
 
 fn valid_project_name(name: &str) -> bool {
     let mut chars = name.chars();
@@ -65,6 +67,14 @@ pub fn run(name: &str) -> i32 {
             TPL_APP_YAML.replace("__PROJECT_NAME__", name),
         )?;
         write("public/style.css", TPL_STYLE_CSS.to_string())?;
+        write("README.md", TPL_README.replace("__PROJECT_NAME__", name))?;
+        let year = chrono::Utc::now().format("%Y").to_string();
+        write(
+            "LICENSE",
+            TPL_LICENSE
+                .replace("__YEAR__", &year)
+                .replace("__AUTHOR__", "the project author"),
+        )?;
         Ok(())
     })();
 
@@ -77,8 +87,12 @@ pub fn run(name: &str) -> i32 {
     println!();
     println!("Next steps:");
     println!("  cd {name}");
-    println!("  omni check");
-    println!("  omni build web");
-    println!("  omni dev web");
+    println!("  rai check");
+    println!("  rai build web");
+    println!("  rai dev web");
+    println!();
+    println!("See {name}/README.md for the full walkthrough. Edit omni.yaml's");
+    println!("'metadata' block to set your own author/license/description --");
+    println!("the 'framework' block above it credits OmniForge itself.");
     0
 }

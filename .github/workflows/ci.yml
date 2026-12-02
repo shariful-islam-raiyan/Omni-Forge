@@ -24,6 +24,8 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -45,8 +47,20 @@ jobs:
         with:
           go-version: "1.22"
 
-      - name: Cache cargo registry and build artifacts
-        uses: actions/cache@v4
+      # Restore-only here, deliberately split from the save step at the end
+      # of this job (actions/cache/restore + actions/cache/save instead of
+      # the combined actions/cache action). A combined cache action both
+      # reads AND writes on every run, including runs triggered by a
+      # pull_request from a fork -- a fork PR can therefore populate a
+      # cache entry for a Cargo.lock hash the base branch hasn't cached
+      # yet, which a later trusted run with the same lock file could then
+      # restore (a real cache-poisoning class GitHub's own cache docs warn
+      # about, not a hypothetical one -- see docs/security-model.md).
+      # Splitting means every run, including forks, may only ever *read*
+      # a cache already written by a trusted push to `main`; only the save
+      # step below (gated to `push` on `main`) can ever create one.
+      - name: Restore cargo registry and build artifacts cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -91,11 +105,11 @@ jobs:
       - name: Build release CLI
         run: cargo build --workspace --release
 
-      - name: omni doctor (confirms the Python toolchain is actually detected)
+      - name: rai doctor (confirms the Python toolchain is actually detected)
         shell: bash
         run: cargo run -q -p omni-cli --manifest-path Cargo.toml -- doctor
 
-      - name: Validate example manifests (omni check)
+      - name: Validate example manifests (rai check)
         shell: bash
         run: |
           cd examples/hello-web
@@ -237,6 +251,19 @@ jobs:
           grep -q 'class="page"' dist/web/index.html
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 
+      # Only a trusted push to `main` may ever write this cache -- never a
+      # pull_request (including from this same repo), so a PR run can only
+      # ever read what `main` already trusted. See the restore step above.
+      - name: Save cargo registry and build artifacts cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
   browser-e2e:
     name: real-browser E2E (hello-fullstack)
     # Separate job, deliberately: a Node/Playwright-side issue must never
@@ -245,6 +272,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -259,8 +288,20 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Cache cargo registry and build artifacts
-        uses: actions/cache@v4
+      # Restore-only here, deliberately split from the save step at the end
+      # of this job (actions/cache/restore + actions/cache/save instead of
+      # the combined actions/cache action). A combined cache action both
+      # reads AND writes on every run, including runs triggered by a
+      # pull_request from a fork -- a fork PR can therefore populate a
+      # cache entry for a Cargo.lock hash the base branch hasn't cached
+      # yet, which a later trusted run with the same lock file could then
+      # restore (a real cache-poisoning class GitHub's own cache docs warn
+      # about, not a hypothetical one -- see docs/security-model.md).
+      # Splitting means every run, including forks, may only ever *read*
+      # a cache already written by a trusted push to `main`; only the save
+      # step below (gated to `push` on `main`) can ever create one.
+      - name: Restore cargo registry and build artifacts cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -268,7 +309,7 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build the omni CLI
+      - name: Build the rai CLI
         run: cargo build -p omni-cli --release
 
       - name: Install Playwright and Chromium
@@ -277,7 +318,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Run the real-browser suite against a real omni dev process
+      - name: Run the real-browser suite against a real rai dev process
         working-directory: integration-tests/browser
         run: npm test
 
@@ -288,6 +329,18 @@ jobs:
           name: playwright-report
           path: integration-tests/browser/playwright-report/
           retention-days: 7
+
+      # Only a trusted push to `main` may ever write this cache -- see the
+      # `test` job's restore step above for why.
+      - name: Save cargo registry and build artifacts cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
   android:
     name: android-gradle adapter (real Gradle build)
@@ -304,12 +357,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache cargo registry and build artifacts
-        uses: actions/cache@v4
+      # Restore-only here, deliberately split from the save step at the end
+      # of this job (actions/cache/restore + actions/cache/save instead of
+      # the combined actions/cache action). A combined cache action both
+      # reads AND writes on every run, including runs triggered by a
+      # pull_request from a fork -- a fork PR can therefore populate a
+      # cache entry for a Cargo.lock hash the base branch hasn't cached
+      # yet, which a later trusted run with the same lock file could then
+      # restore (a real cache-poisoning class GitHub's own cache docs warn
+      # about, not a hypothetical one -- see docs/security-model.md).
+      # Splitting means every run, including forks, may only ever *read*
+      # a cache already written by a trusted push to `main`; only the save
+      # step below (gated to `push` on `main`) can ever create one.
+      - name: Restore cargo registry and build artifacts cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -317,7 +384,7 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: omni doctor (shows exactly which SDK/JDK/Gradle this runner has)
+      - name: rai doctor (shows exactly which SDK/JDK/Gradle this runner has)
         run: cargo run -q -p omni-cli --manifest-path Cargo.toml -- doctor || true
 
       - name: Run the real android-gradle adapter test suite
@@ -334,6 +401,18 @@ jobs:
           unzip -l dist/android/app-debug.apk | grep -q AndroidManifest.xml
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 
+      # Only a trusted push to `main` may ever write this cache -- see the
+      # `test` job's restore step above for why.
+      - name: Save cargo registry and build artifacts cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
   dependency-audit:
     name: cargo audit (dependency vulnerability scan)
     # Separate, independent job: a new advisory landing should never block
@@ -345,6 +424,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable

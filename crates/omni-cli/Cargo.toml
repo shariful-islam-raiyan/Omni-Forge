@@ -3,14 +3,24 @@ name = "omni-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+# This crate now ships two binaries (`rai`, the primary command, and
+# `omni`, a deprecated compatibility alias -- see
+# src/main_omni_compat.rs). Without `default-run`, `cargo run -p omni-cli`
+# (used throughout CI and scripts/verify.sh) becomes ambiguous and refuses
+# to run at all; `rai` is the one every such invocation actually means.
+default-run = "rai"
 
 [lib]
 name = "omni_cli"
 path = "src/lib.rs"
 
 [[bin]]
-name = "omni"
+name = "rai"
 path = "src/main.rs"
+
+[[bin]]
+name = "omni"
+path = "src/main_omni_compat.rs"
 
 [dependencies]
 omni-core = { path = "../omni-core" }
@@ -25,6 +35,7 @@ serde_yaml = { workspace = true }
 walkdir = { workspace = true }
 ctrlc = { workspace = true }
 zip = { workspace = true }
+chrono = { workspace = true }
 
 [dev-dependencies]
 tempfile = "3"

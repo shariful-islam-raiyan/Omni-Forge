@@ -35,7 +35,7 @@ a_genuine_type_error_fails_both_validate_and_compile`): a real type error
 `rustc` itself is not listed under `adapter.yaml`'s `requires:` (only
 `node`, for the wire-protocol script) — the same reasoning
 `go-backend`'s adapter.yaml documents for not listing `go`: `rustc` is
-already checked separately and unconditionally by `omni doctor`'s
+already checked separately and unconditionally by `rai doctor`'s
 top-level "Rust toolchain" line, since every OmniForge build needs it
 regardless of which adapters are in use.
 

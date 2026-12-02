@@ -1,4 +1,4 @@
-# ADR 0009: `omni dev` becomes a real, unified, multi-target process-lifecycle runtime
+# ADR 0009: `rai dev` becomes a real, unified, multi-target process-lifecycle runtime
 
 ## Status
 Accepted. Supersedes [ADR 0007](0007-backend-dev-server-is-example-scoped.md)'s
@@ -8,9 +8,9 @@ and is not revisited here; only its *decision* to keep the backend dev
 server manual/test-only is superseded).
 
 ## Context
-Before this milestone, `omni dev <target> [--port]`
+Before this milestone, `rai dev <target> [--port]`
 (`crates/omni-cli/src/commands/dev.rs`) only ever did a single bounded
-build (`orchestrator::build_target`, the same call `omni build` makes) and
+build (`orchestrator::build_target`, the same call `rai build` makes) and
 then served the output directory as static files — meaningful for `web`,
 silently useless for `backend` (a backend build's output is a runnable
 package, not a static site), and with no process-lifecycle concept at all:
@@ -22,7 +22,7 @@ Meanwhile a real, tested process-lifecycle pattern already existed —
 `crates/omni-cli/tests/support/mod.rs::spawn_backend_server`/`ServerGuard`
 — but was deliberately test-only (ADR 0007), because turning it into a
 generic, protocol-level `Run` operation (deciding, for every adapter and
-every service kind, how a long-lived child hands off, how `omni` tracks it
+every service kind, how a long-lived child hands off, how `rai` tracks it
 later, what the wire protocol says about a response that never comes) was
 rightly judged too large for that milestone.
 
@@ -55,7 +55,7 @@ working example (`python-backend`'s dev-serve convention).
    convention" (see `docs/adapter-protocol.md`); `python-backend` is the
    one adapter that opts in today, reusing its already-shipped `--serve
    <port>` script convention.
-3. **`omni dev` becomes unified**: builds every enabled (or named) target,
+3. **`rai dev` becomes unified**: builds every enabled (or named) target,
    starts each one the way its adapter supports (a managed child process,
    or — for in-process adapters like `web-static` — the existing static
    file server, now itself stoppable rather than relying on process exit),
@@ -64,8 +64,8 @@ working example (`python-backend`'s dev-serve convention).
    injectable channel in tests) before stopping everything and exiting.
    A target-level failure (bad build, missing toolchain, no dev-serve
    support) is reported and skipped rather than aborting the whole
-   session — `omni dev` is a best-effort "show me what's working" command,
-   matching `omni build --allow-partial`'s existing philosophy.
+   session — `rai dev` is a best-effort "show me what's working" command,
+   matching `rai build --allow-partial`'s existing philosophy.
 4. **Ports**: default to an auto-picked free ephemeral port (no collision
    by construction); `omni.yaml`'s `targets.<name>.dev.port` or `--port
    NAME=PORT` can pin one. Two targets pinned to the *same* port is
@@ -75,7 +75,7 @@ working example (`python-backend`'s dev-serve convention).
    target, not a silent no-op.
 
 ## Consequences
-- `omni dev backend` now actually starts a real server instead of
+- `rai dev backend` now actually starts a real server instead of
   (previously) uselessly serving a runnable package's files as if it were
   a static site.
 - `crates/omni-cli/src/commands/dev.rs` changed its CLI shape (`target:
@@ -84,7 +84,7 @@ working example (`python-backend`'s dev-serve convention).
   search before changing it), so this is not a tested-behavior break;
   README examples were updated to match.
 - Verified for real on this milestone's dev machine, not just by
-  construction: the compiled `omni` binary was run against
+  construction: the compiled `rai` binary was run against
   `examples/hello-fullstack`, both targets came up, real HTTP requests
   against both succeeded, a genuine Windows `CTRL_BREAK_EVENT` was
   delivered to the process, and the backend child was confirmed gone

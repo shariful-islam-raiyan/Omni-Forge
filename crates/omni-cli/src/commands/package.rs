@@ -1,4 +1,4 @@
-//! `omni package <target|all>`: archives an already-built target's output
+//! `rai package <target|all>`: archives an already-built target's output
 //! directory (`dist/<target>/`) into a single distributable `.zip` file
 //! (`dist/<target>.zip`).
 //!
@@ -10,9 +10,9 @@
 //! `package` as a supported *capability* despite the `Adapter` trait never
 //! having a `package` method and nothing ever dispatching it — that false
 //! claim has been removed from the manifest; this command is the real,
-//! working "package" functionality `omni` actually provides.
+//! working "package" functionality `rai` actually provides.
 //!
-//! Requires the target to already be built (`omni build <target>` first)
+//! Requires the target to already be built (`rai build <target>` first)
 //! rather than triggering a build itself — packaging and building are
 //! kept as separate, explicit steps.
 
@@ -91,7 +91,7 @@ fn package_one(root: &Path, output_rel: &str, target: &str) -> Result<PathBuf, S
 
     if !target_dir.is_dir() {
         return Err(format!(
-            "E-PACKAGE-NOT-BUILT: target '{target}' has not been built (no '{}' directory).\n  suggestion: run 'omni build {target}' first",
+            "E-PACKAGE-NOT-BUILT: target '{target}' has not been built (no '{}' directory).\n  suggestion: run 'rai build {target}' first",
             target_dir.display()
         ));
     }

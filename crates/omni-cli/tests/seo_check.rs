@@ -1,4 +1,4 @@
-//! Black-box tests for `omni seo check`/`omni seo report` against the real
+//! Black-box tests for `rai seo check`/`rai seo report` against the real
 //! compiled CLI and real build output (not the analyzer function
 //! in isolation) -- proves the command actually finds and reads
 //! `dist/<target>/index.html`, not just that `commands::seo::analyze`
@@ -9,7 +9,7 @@ use std::fs;
 use std::path::Path;
 
 fn bin() -> Command {
-    Command::cargo_bin("omni").unwrap()
+    Command::cargo_bin("rai").unwrap()
 }
 
 fn scaffold(root: &Path, seo_block: &str, template: &str) {
@@ -148,7 +148,7 @@ fn seo_check_reports_a_clear_error_when_the_target_was_never_built() {
         "seo:\n  description: \"unused\"\n",
         "<h1>{{title}}</h1>",
     );
-    // Deliberately skip `omni build web`.
+    // Deliberately skip `rai build web`.
     let assert = bin()
         .current_dir(dir.path())
         .args(["seo", "check", "web"])

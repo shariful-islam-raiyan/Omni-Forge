@@ -25,13 +25,13 @@ explicit, opt-in addition.
 ## Requirements
 
 - Node.js 18 or newer (`node --version`).
-- A built `omni` CLI binary: `cargo build -p omni-cli` (debug) or
+- A built `rai` CLI binary: `cargo build -p omni-cli` (debug) or
   `cargo build -p omni-cli --release` from the repo root. `playwright.config.ts`
-  looks for `target/release/omni[.exe]` first, then `target/debug/omni[.exe]`,
+  looks for `target/release/rai[.exe]` first, then `target/debug/rai[.exe]`,
   and fails with a clear error if neither exists — it does **not** fall
   back to `cargo run` (which would silently mask a build failure behind a
   generic startup timeout).
-- A Python 3 toolchain reachable the same way `omni doctor` checks for one
+- A Python 3 toolchain reachable the same way `rai doctor` checks for one
   (`python3`, `python`, or the Windows `py` launcher) — the real backend
   process this suite talks to needs it, exactly like every other
   `python-backend`-target build in this repository.
@@ -45,13 +45,13 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` starts the real `omni dev` process against
+`npm test` starts the real `rai dev` process against
 `examples/hello-fullstack` (Playwright's `webServer` config — see
 `playwright.config.ts`), waits for the real web target to respond, runs
 the tests in a real headless Chromium, and then tears the process down.
 
 That teardown is a **hard stop** of the whole process tree, not the
-graceful Ctrl-C/Ctrl-Break path `omni dev` otherwise supports — Node has no
+graceful Ctrl-C/Ctrl-Break path `rai dev` otherwise supports — Node has no
 reliable, cross-platform way to deliver the specific OS signal our own
 `ctrlc`-based handler listens for. The graceful-shutdown guarantee itself
 (real SIGTERM/CTRL_BREAK_EVENT delivery, a configurable grace period, then

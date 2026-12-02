@@ -81,6 +81,16 @@ pub fn known_aliases(canonical: &str) -> Vec<String> {
         // naming conflict with an unrelated "node" package); trying both
         // keeps the node-backend adapter working there without guessing.
         "node" => &["node", "nodejs"],
+        // On Windows, `npm` on PATH is `npm.cmd` (a batch shim); plain
+        // `Command::new("npm")` fails to spawn it at all ("program not
+        // found") since CreateProcess can't execute a `.cmd` without
+        // naming it explicitly -- a real, reproduced failure (not a
+        // hypothetical one), found by actually running `rai test`'s
+        // `npm test` convention on this project's own Windows machine.
+        // Trying `npm.cmd` first costs nothing on platforms where it
+        // doesn't exist (the probe just fails and falls through to
+        // plain `npm`).
+        "npm" => &["npm.cmd", "npm"],
         other => return vec![other.to_string()],
     };
     candidates.iter().map(|s| s.to_string()).collect()
@@ -236,7 +246,7 @@ pub fn execute(
                     script_path.display()
                 ),
             )
-            .with_suggestion("run 'omni doctor' to check adapter toolchain requirements")
+            .with_suggestion("run 'rai doctor' to check adapter toolchain requirements")
         })?;
 
     if let Some(mut stdin) = child.stdin.take() {
@@ -630,7 +640,9 @@ impl ProcessAdapter {
                     ),
                 )
                 .with_target(ctx.target.as_str())
-                .with_suggestion("install one of the listed tools and ensure it is on PATH, or run 'omni doctor'"),
+                .with_suggestion(
+                    "install one of the listed tools and ensure it is on PATH, or run 'rai doctor'",
+                ),
             );
         };
 
@@ -724,7 +736,7 @@ impl Adapter for ProcessAdapter {
             )
             .with_target(report.target.as_str())
             .with_suggestion(
-                "install one of the listed tools and ensure it is on PATH, or run 'omni doctor'",
+                "install one of the listed tools and ensure it is on PATH, or run 'rai doctor'",
             )));
         };
 
@@ -1035,5 +1047,17 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err.code, "E-TOOL-SPAWN-FAILED");
+    }
+
+    #[test]
+    fn known_aliases_tries_the_windows_npm_cmd_shim_before_plain_npm() {
+        // Regression test for a real, reproduced bug: plain
+        // `Command::new("npm")` fails to spawn at all on Windows
+        // ("program not found") because `npm` on PATH there is `npm.cmd`,
+        // a batch shim `CreateProcess` can't run unless named explicitly.
+        // `rai test`'s `npm test` convention (crates/omni-cli/src/commands/
+        // test.rs) hit this for real before this alias was added.
+        let aliases = known_aliases("npm");
+        assert_eq!(aliases, vec!["npm.cmd".to_string(), "npm".to_string()]);
     }
 }

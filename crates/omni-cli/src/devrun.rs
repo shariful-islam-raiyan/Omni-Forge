@@ -1,7 +1,7 @@
-//! The real, unified `omni dev` orchestration logic.
+//! The real, unified `rai dev` orchestration logic.
 //!
-//! Unlike `omni build`, which only ever runs bounded, run-to-completion
-//! adapter operations, `omni dev` additionally starts and supervises real
+//! Unlike `rai build`, which only ever runs bounded, run-to-completion
+//! adapter operations, `rai dev` additionally starts and supervises real
 //! long-running child processes (see `omni_adapter_api::devserver`) for any
 //! target whose adapter declares a dev-serve capability, and serves any
 //! in-process target (today: `web-static`) as static files over HTTP on a
@@ -48,7 +48,7 @@ enum Handle {
         process: ManagedProcess,
         stop_grace: Duration,
     },
-    /// A managed process that exited on its own while `omni dev` was
+    /// A managed process that exited on its own while `rai dev` was
     /// running; already reported once, nothing further to poll or stop.
     Crashed,
 }
@@ -156,7 +156,7 @@ impl DevSession {
 /// explicit port conflict); a target-level failure (bad build, missing
 /// toolchain, adapter without dev-serve support) is reported as a
 /// diagnostic/log line and simply isn't included in `DevSession::handles` —
-/// `omni dev` is a best-effort "show me what's working" command.
+/// `rai dev` is a best-effort "show me what's working" command.
 pub fn start(
     cwd: &Path,
     requested_targets: &[String],
@@ -365,7 +365,7 @@ pub fn start_with_adapters(
     }
 
     if handles.is_empty() {
-        eprintln!("\nerror: no targets could be started for 'omni dev'.");
+        eprintln!("\nerror: no targets could be started for 'rai dev'.");
         return Err(1);
     }
 

@@ -360,7 +360,7 @@ impl Adapter for AndroidGradleAdapter {
     /// Fast, offline validation only (parses/validates the entry file,
     /// resolves the root component, checks inputs, renders the template) —
     /// it does not invoke Gradle. The real Android toolchain is only
-    /// required by `compile()`; `omni check`/`omni doctor` is how a missing
+    /// required by `compile()`; `rai check`/`rai doctor` is how a missing
     /// SDK/JDK/Gradle is surfaced, not `validate()`.
     fn validate(&self, ctx: &BuildContext) -> Diagnostics {
         let mut diags = Diagnostics::new();
@@ -389,7 +389,7 @@ impl Adapter for AndroidGradleAdapter {
                         ),
                     )
                     .with_target("android")
-                    .with_suggestion("run 'omni doctor' for details"),
+                    .with_suggestion("run 'rai doctor' for details"),
                 );
                 return CompileOutput {
                     artifacts: Vec::new(),

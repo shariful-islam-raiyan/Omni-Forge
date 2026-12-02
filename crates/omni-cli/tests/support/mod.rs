@@ -38,7 +38,7 @@ use omni_adapter_api::devserver::{self, ReadyCheck};
 /// Deliberately skips `dist/` and `.omniforge/` (build output and the local
 /// build cache — both gitignored, never part of "the project"): if the real
 /// `examples/hello-fullstack` on disk has ever actually been built (e.g. by
-/// running `omni build` or `scripts/verify.sh` by hand), copying those
+/// running `rai build` or `scripts/verify.sh` by hand), copying those
 /// directories verbatim would hand a "fresh" test its own real, stale cache
 /// entries, silently turning an expected cache miss into a hit. This was a
 /// real, reproducible bug (not flakiness): `editing_the_contract_busts_the_

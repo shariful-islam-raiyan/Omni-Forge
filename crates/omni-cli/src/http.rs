@@ -1,4 +1,4 @@
-//! A minimal, dependency-free static file server for `omni dev`.
+//! A minimal, dependency-free static file server for `rai dev`.
 //!
 //! Deliberately small: GET only, no TLS, no directory listing, no
 //! keep-alive, one thread per connection. This is a local development
@@ -49,7 +49,7 @@ impl StaticServer {
 /// background thread, returning as soon as the bind succeeds (so a port
 /// already in use is reported to the caller immediately, not after the
 /// fact). The returned [`StaticServer`] must be `.stop()`ped to release the
-/// port; it owns no child process, so there is nothing else for `omni
+/// port; it owns no child process, so there is nothing else for `rai
 /// dev`'s shutdown path to clean up.
 ///
 /// `root` is canonicalized here (not assumed to already be canonical by the

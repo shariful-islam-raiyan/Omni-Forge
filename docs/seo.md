@@ -57,8 +57,8 @@ seo:
 | `robots.txt` | Implemented | Always generated: `Allow: /` for everyone, plus a `Sitemap:` line only if `seo.site_url` is set |
 | `sitemap.xml` | Implemented | Only if `seo.site_url` is set (needs an absolute URL to be conformant) — honestly skipped otherwise, with an `I-WEB-SITEMAP-SKIPPED` diagnostic explaining why, never written with a relative or placeholder URL |
 | JSON-LD structured data (`WebSite`) | Implemented | Only if `seo.site_url` is set; `name` + `url` only — this adapter has no author/organization/publish-date data to honestly populate anything richer |
-| `omni seo check <target>` | Implemented | Real checks against the already-built `dist/<target>/index.html` — see below |
-| `omni seo report <target>` | Implemented | Same checks, always exits 0 (informational, not a gate) |
+| `rai seo check <target>` | Implemented | Real checks against the already-built `dist/<target>/index.html` — see below |
+| `rai seo report <target>` | Implemented | Same checks, always exits 0 (informational, not a gate) |
 
 ## What's honestly skipped without configuration
 
@@ -69,13 +69,13 @@ meta, a canonical link, Open Graph description/image, JSON-LD, or
 `crates/omni-web-adapter/tests/compile.rs::
 without_site_url_sitemap_is_honestly_skipped_but_robots_still_allows_all`.
 
-## `omni seo check`/`omni seo report`
+## `rai seo check`/`rai seo report`
 
 ```sh
-omni build web          # build first -- these commands read dist/<target>/index.html
-omni seo check web      # exits non-zero if any check fails; usable as a CI gate
-omni seo report web     # same checks, always exits 0
-omni seo check web --json
+rai build web          # build first -- these commands read dist/<target>/index.html
+rai seo check web      # exits non-zero if any check fails; usable as a CI gate
+rai seo report web     # same checks, always exits 0
+rai seo check web --json
 ```
 
 Checks performed (`crates/omni-cli/src/commands/seo.rs`): non-empty

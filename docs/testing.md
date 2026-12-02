@@ -1,5 +1,10 @@
 # Testing
 
+This document covers two different things: how *OmniForge's own source* is
+tested (`cargo test --workspace`, below), and how `rai test` lets a project
+*built with* OmniForge run its own real tests. If you're looking for the
+latter, jump to [`rai test`](#rai-test-real-per-target-test-execution).
+
 ```sh
 cargo test --workspace
 ```
@@ -20,11 +25,12 @@ project's `CHANGELOG.md` rather than duplicated here verbatim):
 | `python-backend`/`node-backend`/`typescript-backend` adapter white-box tests | 24 (8 each) | `crates/omni-cli/tests/{python,node,typescript}_backend_adapter.rs`: full round trip (real script/compiler executed, artifacts verified), missing toolchain simulated deterministically, missing required input, unsupported operation sent to the real adapter script, an unsafe component source path rejected, a non-zero exit/genuine type error, an inner timeout, and adapter conformance. `typescript-backend`'s round-trip additionally proves genuine `tsc` type-checking via a real `TS2322` error. |
 | `android-gradle` adapter tests | 11 | real Gradle invocation gated behind `OMNIFORGE_RUN_ANDROID_E2E=1` — see ADR 0011 |
 | `omni-cli` integration tests | 16+ | `tests/cli.rs`: `--version`/`--help`, full `create → check → build → clean` round trip including a cache-hit rebuild, invalid project name rejection, refusing to overwrite a non-empty directory, invalid schema version, missing project file, a build failure from a missing required input, an unknown target name, `adapter list`/`doctor` without a project, duplicate component name detection, a full `backend`-target round trip through the real compiled binary, `package`'s real zip round-trip, and a zip-entry path-safety regression test |
-| `omni-cli` build-all partial-failure test | 1 | `tests/build_all_partial_failure.rs`: a project with `web` working and `backend` enabled-but-unimplemented; asserts `omni build all` exits non-zero, `web`'s artifacts survive `backend`'s failure, and `build-report.json` reports each target's status independently |
+| `omni-cli` build-all partial-failure test | 1 | `tests/build_all_partial_failure.rs`: a project with `web` working and `backend` enabled-but-unimplemented; asserts `rai build all` exits non-zero, `web`'s artifacts survive `backend`'s failure, and `build-report.json` reports each target's status independently |
 | `omni-cli` parallel-build tests | 2 | `tests/parallel_build.rs`: two real, different adapters (`web-static` + `node-backend`) built concurrently with verified correct output, plus failure isolation under concurrency |
-| `omni-cli` SEO CLI tests | 5 | `tests/seo_check.rs`: `omni seo check`/`omni seo report` against real built output — a passing page, a failing page (missing description/h1/canonical), `report`'s always-zero exit code, a clear error when the target was never built, and valid `--json` output |
+| `omni-cli` SEO CLI tests | 5 | `tests/seo_check.rs`: `rai seo check`/`rai seo report` against real built output — a passing page, a failing page (missing description/h1/canonical), `report`'s always-zero exit code, a clear error when the target was never built, and valid `--json` output |
 | `hello-fullstack` end-to-end HTTP tests | 9 | `tests/fullstack_http.rs`: builds the real `backend` target, starts the packaged Python script as a real HTTP server via a test-only process harness (`tests/support/mod.rs`), and makes real HTTP requests against it — a successful request validated against the declared contract, invalid request data (400), an unknown route (404), a backend startup failure, a backend that never becomes ready (startup timeout), a backend that accepts a connection but never responds (HTTP read timeout), and contract-violation/cache-busting checks. See `examples/hello-fullstack/README.md` for exactly what this does and does not cover (no real browser is driven). |
-| `omni dev` lifecycle tests | 8 | `tests/dev_lifecycle.rs`: real process start/stop/port-conflict/crash-detection coverage — see `docs/roadmap.md` |
+| `rai dev` lifecycle tests | 8 | `tests/dev_lifecycle.rs`: real process start/stop/port-conflict/crash-detection coverage — see `docs/roadmap.md` |
+| `rai test` command tests | 7 | `tests/test_command.rs`: a real passing command, a real failing command (correct non-zero exit), a real hang genuinely killed by the enforced timeout, the honest "no tests found" path (never faked as a pass), convention-based auto-discovery of a `tests/` directory, an unknown-target name rejected as a real error, and `--json` output matching the on-disk report |
 
 Run formatting and lints the same way CI does:
 
@@ -34,7 +40,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 Or run everything, plus an end-to-end build of every example
-(`hello-web` + `omni seo check`, `hello-backend`, `hello-node`,
+(`hello-web` + `rai seo check`, `hello-backend`, `hello-node`,
 `hello-typescript`, `hello-fullstack`, `hello-android` if the toolchain
 is present, `navbar-demo`), with:
 
@@ -94,7 +100,7 @@ test requests).
 
 This is test-only code, reviewed with the same process-lifecycle checklist
 as `process.rs` (see `docs/security-model.md`), but it is **not** part of
-the adapter protocol and is not reachable from `omni build`/`omni dev`.
+the adapter protocol and is not reachable from `rai build`/`rai dev`.
 
 ## Adapter conformance
 
@@ -114,6 +120,95 @@ hit; the same pattern was verified manually for the `backend` target
 produce the same result" available without diffing raw bytes across
 OS-dependent timestamp metadata. The build report's artifact list
 includes a SHA-256 per file.
+
+## `rai test`: real per-target test execution
+
+`rai test` runs a real test command for each enabled target and reports
+exactly what happened. It is not a universal test runner and does not
+pretend to be one — every language with its own real testing ecosystem
+keeps using its own real test runner; `rai test` is the uniform way to
+*invoke* whichever one applies, capture its output, enforce a timeout, and
+produce one machine-readable report across every target in the project.
+
+For each target, the command to run is decided in this order, and the
+decision for each target is recorded in the report's `source` field so you
+can always tell which path was taken:
+
+1. **Explicit project config.** A `test.targets.<name>` entry in
+   `omni.yaml` always wins:
+
+   ```yaml
+   test:
+     targets:
+       backend:
+         command: ["pytest", "tests/"]
+         cwd: "backend"          # optional, defaults to the project root
+         timeout_secs: 60        # optional, defaults to 300
+   ```
+
+   The command runs exactly as written — `Command::new(command[0])
+   .args(&command[1..])`, through the same no-shell, controlled-environment,
+   enforced-timeout primitive (`run_tool`) every other external tool
+   invocation in this project uses (`docs/security-model.md`).
+
+2. **Convention-based auto-detection**, only when no explicit config exists
+   for that target, and only when the real marker file the convention
+   depends on is actually present — never a guess:
+
+   | Target's adapter | Marker checked | Command run |
+   |---|---|---|
+   | `rust-backend`, `windows-desktop` | `Cargo.toml` at the project root | `cargo test` |
+   | `go-backend` | `go.mod` at the project root | `go test ./...` |
+   | `node-backend`, `typescript-backend` | `package.json` with a real (non-placeholder) `scripts.test` | `npm test` |
+   | `python-backend` | a `tests/` directory | `pytest tests` if `pytest` is on `PATH`, else `python -m unittest discover -s tests` |
+
+   The `python-backend` fallback explicitly passes `-s tests` rather than
+   relying on `unittest discover`'s default "." start directory — on this
+   project's own Python 3.14, default discovery silently found zero tests
+   in a `tests/` subdirectory with no `__init__.py`, while `-s tests`
+   found them correctly. This was found by actually running it, not
+   assumed from documentation, and is why the explicit form is used.
+
+3. **Otherwise, honestly reported as `notestsfound`.** `rai test` never
+   counts "nothing to run" as a pass dressed up as success, and never
+   invents a result for a target it has no real way to test.
+
+Every target's outcome is one of:
+
+| Status | Meaning |
+|---|---|
+| `passed` | the command ran and exited 0 |
+| `failed` | the command ran and exited non-zero |
+| `timedout` | the command exceeded its timeout and was killed |
+| `error` | the command could not even be started (e.g. executable not found) |
+| `notestsfound` | no explicit config and no recognized convention |
+
+`rai test` exits non-zero if any target `failed`/`timedout`/`error`s, and
+writes a full report to `<build.output>/test-report.json` (schema
+`omniforge.dev/test-report/v1`, see `specs/test-report.schema.json`) on
+every run — pass `--json` to also print it to stdout. Pass specific target
+names (`rai test backend web`) to limit which enabled targets run;
+omitting them runs every enabled target. `--timeout-secs <n>` overrides
+every target's configured or default timeout for that invocation (useful
+in CI to fail fast rather than trusting a possibly-generous per-project
+default).
+
+### What this is not
+
+- Not a per-component unit-test framework. Today's adapters compile a
+  single component source file directly (there is no per-component
+  `Cargo.toml`/`package.json` of its own) — see `docs/architecture.md`.
+  `rai test` operates at the *target* level, running whatever real test
+  suite exists for that target's language, exactly like a developer would
+  run it by hand.
+- Not a replacement for an adapter-native `test` *capability* in the
+  adapter protocol itself (an adapter declaring and implementing its own
+  `test` operation, the way it already does `validate`/`compile`). That
+  remains a real, open roadmap item — see `docs/roadmap.md` — and would
+  let a future adapter define its own test semantics beyond "run this
+  external command." The project-level config and convention detection
+  above is what exists today, and it is real, not a stand-in that pretends
+  to be that.
 
 ## What's not covered yet
 

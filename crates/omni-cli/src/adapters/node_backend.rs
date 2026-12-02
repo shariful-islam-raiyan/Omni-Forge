@@ -1,6 +1,6 @@
 //! Wires the `node-backend` adapter (`adapters/node-backend/`) into a
 //! `ProcessAdapter`. The manifest and script are embedded at compile time
-//! (so the `omni` binary is self-contained — no separate install step) and
+//! (so the `rai` binary is self-contained — no separate install step) and
 //! materialized into `.omniforge/adapters/node-backend/` on first use. This
 //! mirrors `python_backend.rs` exactly — `ProcessAdapter` itself has no
 //! Python-specific code, so a second out-of-process adapter is just a

@@ -1,4 +1,4 @@
-//! Black-box tests for `omni adapter validate` against the real compiled
+//! Black-box tests for `rai adapter validate` against the real compiled
 //! CLI -- validates a manifest **on its own**, with no registration or
 //! execution involved (see `crates/omni-cli/src/commands/adapter_validate.rs`).
 
@@ -7,7 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 
 fn bin() -> Command {
-    Command::cargo_bin("omni").unwrap()
+    Command::cargo_bin("rai").unwrap()
 }
 
 /// `CARGO_MANIFEST_DIR` is this crate's own directory (`crates/omni-cli`),

@@ -15,7 +15,7 @@ const KNOWN_PROTOCOLS: &[&str] = &["in-process/v1", "out-of-process/v1"];
 /// Returns a list of violations; an adapter is conformant iff this is empty.
 /// Takes a live `&dyn Adapter` -- for checking a manifest on its own
 /// (e.g. one read from disk, with no `Adapter` implementation attached,
-/// as `omni adapter validate` does), use [`check_manifest`] directly.
+/// as `rai adapter validate` does), use [`check_manifest`] directly.
 pub fn check_manifest_invariants(adapter: &dyn Adapter) -> Vec<String> {
     check_manifest(adapter.manifest())
 }

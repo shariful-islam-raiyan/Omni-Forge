@@ -13,7 +13,7 @@ target's output tree for that key, written by `BuildCache::store` and
 restored verbatim by `BuildCache::restore` (both via a symlink-skipping
 recursive copy, `omni_core::fsutil::copy_dir_all`, so a cache entry can
 never smuggle a link pointing outside the sandboxed directory). Not
-touched by `omni clean` (clean only removes `build.output`, i.e. `dist/`),
+touched by `rai clean` (clean only removes `build.output`, i.e. `dist/`),
 so the cache survives a clean on purpose — it's a cache of derived output,
 not build output itself.
 
@@ -63,7 +63,7 @@ and manifest-declared identifiers.
   panicking or fabricating an empty hit.
 
 `crates/omni-cli/tests/cli.rs::create_check_build_clean_round_trip` proves
-the end-to-end behavior for `web`: a second `omni build web` with no
+the end-to-end behavior for `web`: a second `rai build web` with no
 changes reports `cache hit`. The cache key computation is entirely
 target-agnostic (it only reads `component.yaml`s, implementation source
 files, the entry file, and `public/`), and this was verified manually for

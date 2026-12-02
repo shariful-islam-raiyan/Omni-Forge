@@ -313,7 +313,7 @@ impl Adapter for WindowsDesktopAdapter {
         // immediately after) -- the same "validate() must not write any
         // files" discipline `typescript-backend`'s `tsc --noEmit` and
         // `go-backend`'s discarded temp build both honor. Without this,
-        // `omni check` would report success for Rust source `rustc`
+        // `rai check` would report success for Rust source `rustc`
         // itself would reject -- a real gap, found and closed here, not
         // assumed harmless.
         let Some(rustc) = resolve_executable(&["rustc".to_string()]) else {
@@ -324,7 +324,7 @@ impl Adapter for WindowsDesktopAdapter {
                 )
                 .with_target("windows")
                 .with_suggestion(
-                    "install Rust (rustup.rs) and ensure 'rustc' is on PATH, or run 'omni doctor'",
+                    "install Rust (rustup.rs) and ensure 'rustc' is on PATH, or run 'rai doctor'",
                 ),
             );
             return diags;
@@ -391,7 +391,7 @@ impl Adapter for WindowsDesktopAdapter {
                 )
                 .with_target("windows")
                 .with_suggestion(
-                    "install Rust (rustup.rs) and ensure 'rustc' is on PATH, or run 'omni doctor'",
+                    "install Rust (rustup.rs) and ensure 'rustc' is on PATH, or run 'rai doctor'",
                 ),
             );
             return CompileOutput {

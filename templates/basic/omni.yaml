@@ -4,6 +4,23 @@ project:
   name: __PROJECT_NAME__
   version: 0.1.0
 
+  # Credits the framework this project was built with. Safe to edit or
+  # remove -- nothing in `rai` reads or enforces this block -- but please
+  # leave it as-is unless you have a specific reason not to.
+  framework:
+    name: OmniForge
+    creator: Shariful Islam Raiyan
+    repository: https://github.com/shariful-islam-raiyan/Omni-Forge
+
+  # This project's own information -- edit these to describe *your*
+  # application. `email` is left blank on purpose: fill in your own, or
+  # leave it empty.
+  metadata:
+    description: A new application built with OmniForge
+    author: ""
+    email: ""
+    license: MIT
+
 targets:
   web:
     enabled: true

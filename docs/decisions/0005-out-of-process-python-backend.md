@@ -34,9 +34,9 @@ Two supporting decisions fell out of this:
   interpreter. `omni_adapter_api::known_aliases("python3")` →
   `["python3", "python", "py"]`, tried in order via
   `resolve_executable`. This is not a Windows-only concern — the same
-  function is what makes `omni doctor` and the adapter itself correctly
+  function is what makes `rai doctor` and the adapter itself correctly
   report "available" instead of a false negative. It directly fixed a
-  real bug: before this change, `omni doctor` reported `python-backend`'s
+  real bug: before this change, `rai doctor` reported `python-backend`'s
   requirement as missing on this exact machine.
 - **The backend entry file is JSON, not YAML.** `omni-core` never parses
   a target's `entry` file contents — only the adapter does. Since
@@ -65,7 +65,7 @@ Two supporting decisions fell out of this:
   (`crates/omni-core/src/diagnostics.rs::
   deserializes_from_json_that_omits_optional_fields`).
 - A real, reproducible Windows file-locking flake was found and fixed
-  while exercising this adapter end to end: `omni clean` run immediately
+  while exercising this adapter end to end: `rai clean` run immediately
   after a build that had just written a `.py` file could fail with
   "being used by another process" (almost certainly real-time antivirus
   scanning of the freshly-written script). `OutputDir::remove_all` now

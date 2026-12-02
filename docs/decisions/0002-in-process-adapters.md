@@ -21,7 +21,7 @@ security story — or (b) building a sandbox, which is its own project.
 
 ## Decision
 `web-static` implements the `Adapter` trait directly, compiled into the
-`omni` binary (`crates/omni-cli/src/registry.rs`). The wire protocol
+`rai` binary (`crates/omni-cli/src/registry.rs`). The wire protocol
 (`crates/omni-adapter-api/src/protocol.rs`, `docs/adapter-protocol.md`) is
 fully specified and documented now, so a second adapter can be designed
 against a reviewed format, but nothing in this repository serializes those
@@ -31,7 +31,7 @@ messages over a real pipe yet.
 - Today's security story is simple and honest: there is no third-party
   adapter loading, so there is nothing to sandbox. `SECURITY.md` says this
   plainly.
-- `omni adapter list` / `omni doctor` only ever show statically-linked
+- `rai adapter list` / `rai doctor` only ever show statically-linked
   adapters — never a claim of "discovered" adapters that aren't real.
 - When a second (likely out-of-process) adapter is built, the trust policy
   decision (explicit user enablement per adapter, like a lockfile entry)

@@ -14,6 +14,7 @@ const COMPONENT_SCHEMA_SRC: &str = include_str!("../../../specs/component.schema
 const ADAPTER_SCHEMA_SRC: &str = include_str!("../../../specs/adapter.schema.json");
 const WEBAPP_SCHEMA_SRC: &str = include_str!("../../../specs/webapp.schema.json");
 const BUILD_REPORT_SCHEMA_SRC: &str = include_str!("../../../specs/build-report.schema.json");
+const TEST_REPORT_SCHEMA_SRC: &str = include_str!("../../../specs/test-report.schema.json");
 const API_CONTRACT_SCHEMA_SRC: &str = include_str!("../../../specs/api-contract.schema.json");
 const ANDROID_APP_SCHEMA_SRC: &str = include_str!("../../../specs/android-app.schema.json");
 const WINDOWS_APP_SCHEMA_SRC: &str = include_str!("../../../specs/windows-app.schema.json");
@@ -24,6 +25,7 @@ pub enum SchemaKind {
     Adapter,
     WebApp,
     BuildReport,
+    TestReport,
     ApiContract,
     AndroidApp,
     WindowsApp,
@@ -45,6 +47,7 @@ fn compiled(src: &'static str) -> &'static JSONSchema {
     static ADAPTER: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static WEBAPP: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static BUILD_REPORT: StdOnceLock<JSONSchema> = StdOnceLock::new();
+    static TEST_REPORT: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static API_CONTRACT: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static ANDROID_APP: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static WINDOWS_APP: StdOnceLock<JSONSchema> = StdOnceLock::new();
@@ -63,6 +66,8 @@ fn compiled(src: &'static str) -> &'static JSONSchema {
         compile_one(&ANDROID_APP, src)
     } else if std::ptr::eq(src, WINDOWS_APP_SCHEMA_SRC) {
         compile_one(&WINDOWS_APP, src)
+    } else if std::ptr::eq(src, TEST_REPORT_SCHEMA_SRC) {
+        compile_one(&TEST_REPORT, src)
     } else {
         compile_one(&BUILD_REPORT, src)
     }
@@ -76,6 +81,7 @@ impl SchemaKind {
             SchemaKind::Adapter => ADAPTER_SCHEMA_SRC,
             SchemaKind::WebApp => WEBAPP_SCHEMA_SRC,
             SchemaKind::BuildReport => BUILD_REPORT_SCHEMA_SRC,
+            SchemaKind::TestReport => TEST_REPORT_SCHEMA_SRC,
             SchemaKind::ApiContract => API_CONTRACT_SCHEMA_SRC,
             SchemaKind::AndroidApp => ANDROID_APP_SCHEMA_SRC,
             SchemaKind::WindowsApp => WINDOWS_APP_SCHEMA_SRC,
@@ -89,6 +95,7 @@ impl SchemaKind {
             SchemaKind::Adapter => "E-SCHEMA-ADAPTER",
             SchemaKind::WebApp => "E-SCHEMA-WEBAPP",
             SchemaKind::BuildReport => "E-SCHEMA-BUILD-REPORT",
+            SchemaKind::TestReport => "E-SCHEMA-TEST-REPORT",
             SchemaKind::ApiContract => "E-SCHEMA-API-CONTRACT",
             SchemaKind::AndroidApp => "E-SCHEMA-ANDROID-APP",
             SchemaKind::WindowsApp => "E-SCHEMA-WINDOWS-APP",
@@ -281,5 +288,93 @@ mod tests {
         });
         let diags = validate(SchemaKind::AndroidApp, &value, "android/app.yaml");
         assert!(!diags.is_empty());
+    }
+
+    #[test]
+    fn accepts_project_with_framework_and_metadata_blocks() {
+        let value = json!({
+            "schema": "omniforge.dev/project/v1",
+            "project": {
+                "name": "hello-web",
+                "version": "0.1.0",
+                "framework": {
+                    "name": "OmniForge",
+                    "creator": "Shariful Islam Raiyan",
+                    "repository": "https://github.com/shariful-islam-raiyan/Omni-Forge"
+                },
+                "metadata": {
+                    "description": "A new application built with OmniForge",
+                    "author": "",
+                    "email": "",
+                    "license": "MIT"
+                }
+            },
+            "targets": {"web": {"enabled": true, "adapter": "web-static", "entry": "web/app.yaml"}}
+        });
+        let diags = validate(SchemaKind::Project, &value, "omni.yaml");
+        assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    #[test]
+    fn a_real_test_report_instance_validates_against_its_own_schema() {
+        use crate::spec::test_report::{TargetTestResult, TestReport, TestStatus};
+        let report = TestReport::new(
+            crate::spec::test_report::ProjectRef {
+                name: "demo".to_string(),
+                version: "0.1.0".to_string(),
+            },
+            vec![
+                TargetTestResult {
+                    target: "backend".to_string(),
+                    status: TestStatus::Passed,
+                    command: Some(vec!["cargo".to_string(), "test".to_string()]),
+                    exit_code: Some(0),
+                    duration_ms: 42,
+                    source: "convention:cargo".to_string(),
+                    stdout_tail: "ok".to_string(),
+                    stderr_tail: String::new(),
+                    message: None,
+                },
+                TargetTestResult {
+                    target: "web".to_string(),
+                    status: TestStatus::NoTestsFound,
+                    command: None,
+                    exit_code: None,
+                    duration_ms: 0,
+                    source: "none".to_string(),
+                    stdout_tail: String::new(),
+                    stderr_tail: String::new(),
+                    message: Some("no test convention detected".to_string()),
+                },
+            ],
+        );
+        let value = serde_json::to_value(&report).unwrap();
+        let diags = validate(SchemaKind::TestReport, &value, "dist/test-report.json");
+        assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    #[test]
+    fn a_test_report_with_a_failed_target_reports_overall_failed() {
+        use crate::spec::test_report::{
+            OverallTestStatus, TargetTestResult, TestReport, TestStatus,
+        };
+        let report = TestReport::new(
+            crate::spec::test_report::ProjectRef {
+                name: "demo".to_string(),
+                version: "0.1.0".to_string(),
+            },
+            vec![TargetTestResult {
+                target: "backend".to_string(),
+                status: TestStatus::Failed,
+                command: Some(vec!["pytest".to_string()]),
+                exit_code: Some(1),
+                duration_ms: 10,
+                source: "explicit".to_string(),
+                stdout_tail: String::new(),
+                stderr_tail: "AssertionError".to_string(),
+                message: None,
+            }],
+        );
+        assert_eq!(report.status, OverallTestStatus::Failed);
     }
 }

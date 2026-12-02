@@ -7,11 +7,11 @@ it needs Node.js, which cannot live inside a Cargo test target, so it is a
 small, separate, clearly-labeled addition rather than being colocated with
 the Rust tests. See [browser/README.md](browser/README.md).
 
-- `crates/omni-cli/tests/cli.rs` — drives the real `omni` binary (via
+- `crates/omni-cli/tests/cli.rs` — drives the real `rai` binary (via
   `assert_cmd`) through `create` → `check` → `build` → `clean`, plus failure
   paths (invalid schema, missing component, unknown target, non-empty
   create target, etc.).
-- `crates/omni-cli/tests/build_all_partial_failure.rs` — proves `omni build
+- `crates/omni-cli/tests/build_all_partial_failure.rs` — proves `rai build
   all` reports each enabled target's status independently: one target
   failing doesn't erase another target's already-written artifacts, and
   the overall exit code reflects the failure.

@@ -21,6 +21,25 @@
         "version": {
           "type": "string",
           "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+        },
+        "framework": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "creator": { "type": "string", "minLength": 1 },
+            "repository": { "type": "string", "minLength": 1 }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "description": { "type": "string" },
+            "author": { "type": "string" },
+            "email": { "type": "string" },
+            "license": { "type": "string" }
+          }
         }
       }
     },
@@ -68,6 +87,29 @@
       "properties": {
         "strict_adapter_permissions": { "type": "boolean" },
         "audit_dependencies": { "type": "boolean" }
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "targets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["command"],
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "minItems": 1
+              },
+              "cwd": { "type": "string", "minLength": 1 },
+              "timeout_secs": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
       }
     }
   }

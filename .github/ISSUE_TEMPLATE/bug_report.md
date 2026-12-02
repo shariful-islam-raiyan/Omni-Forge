@@ -6,7 +6,7 @@ labels: bug
 assignees: ""
 ---
 
-**`omni --version` output**
+**`rai --version` output**
 
 ```
 (paste here)
@@ -16,12 +16,12 @@ assignees: ""
 
 - OS: (Windows / Linux / macOS, version)
 - Rust: `rustc --version`
-- Python (if relevant to `python-backend`/`omni dev`): `python3 --version`
+- Python (if relevant to `python-backend`/`rai dev`): `python3 --version`
 
 **What you ran**
 
 ```
-(exact omni command(s))
+(exact rai command(s))
 ```
 
 **What happened** (include the full diagnostic output, e.g. `E-...` codes)

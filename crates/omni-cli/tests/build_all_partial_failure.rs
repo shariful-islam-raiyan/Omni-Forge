@@ -1,4 +1,4 @@
-//! Proves `omni build all` reports each enabled target's status
+//! Proves `rai build all` reports each enabled target's status
 //! independently: one target failing must not erase another target's
 //! already-written artifacts, and the overall exit code must reflect the
 //! failure. The orchestrator code path this exercises
@@ -13,7 +13,7 @@ use std::fs;
 use std::path::Path;
 
 fn bin() -> Command {
-    Command::cargo_bin("omni").unwrap()
+    Command::cargo_bin("rai").unwrap()
 }
 
 /// A project with `web` fully working and `backend` enabled but with no

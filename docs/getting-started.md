@@ -12,7 +12,7 @@ Requires a stable Rust toolchain (see `rust-toolchain.toml`) and network
 access to crates.io for the first build. The `web` target needs no other
 toolchain — `web-static` renders in-process. The `backend` target needs a
 Python 3 interpreter on `PATH` under one of `python3`, `python`, or (on
-Windows) the `py` launcher — run `omni doctor` to check.
+Windows) the `py` launcher — run `rai doctor` to check.
 
 ## 2. Try the shipped example
 
@@ -53,18 +53,18 @@ Clean up generated output when you're done:
 cargo run --manifest-path ../../Cargo.toml -p omni-cli -- clean
 ```
 
-## 3. Install `omni` and start a new project
+## 3. Install `rai` and start a new project
 
 ```sh
 cargo install --path crates/omni-cli
-omni create my-site
+rai create my-site
 cd my-site
-omni check
-omni build web
+rai check
+rai build web
 cat dist/web/index.html
 ```
 
-`omni create` scaffolds from `templates/basic`: `omni.yaml`, one `ui.home`
+`rai create` scaffolds from `templates/basic`: `omni.yaml`, one `ui.home`
 component with a `.html.tmpl` template, `web/app.yaml`, and
 `public/style.css`.
 
@@ -72,8 +72,8 @@ component with a `.html.tmpl` template, `web/app.yaml`, and
 
 ```sh
 # Edit web/app.yaml: change root.inputs.title
-omni build web   # rebuilds, cache miss, new content in dist/web/index.html
-omni build web   # unchanged inputs -> prints "(cache hit)"
+rai build web   # rebuilds, cache miss, new content in dist/web/index.html
+rai build web   # unchanged inputs -> prints "(cache hit)"
 ```
 
 ## 5. What to edit
@@ -116,7 +116,7 @@ See [component-specification.md](component-specification.md#service-components-a
 for the component contract and [adapter-protocol.md](adapter-protocol.md)
 for what actually gets sent to the adapter process.
 
-## 7. Try the full-stack example (`omni dev`, both targets at once)
+## 7. Try the full-stack example (`rai dev`, both targets at once)
 
 ```sh
 cd examples/hello-fullstack
@@ -129,7 +129,7 @@ HTTP server process), then `web` (the static page, whose `api_base` is
 baked in at build time to match `backend`'s configured port — see
 `examples/hello-fullstack/web/app.yaml`). Open the `web` URL in a browser:
 the page's own JavaScript (`public/api-client.js`) fetches from the real
-backend and shows its response. Press Ctrl-C: `omni dev` stops the
+backend and shows its response. Press Ctrl-C: `rai dev` stops the
 backend process (graceful signal first, hard kill only if that doesn't
 work within its grace period) and the static server, and prints what
 happened to each before exiting. See [dev-workflow.md](dev-workflow.md)
@@ -154,7 +154,7 @@ real, rendered, escaped HTML — not copy-pasted markup. See
 
 Every failure prints a stable code (`E-...`) plus, usually, a suggestion.
 See [troubleshooting.md](troubleshooting.md) for the ones you're most
-likely to hit while learning the format, or run `omni check` first — it
+likely to hit while learning the format, or run `rai check` first — it
 catches configuration and resolution problems without needing a full
 build.
 

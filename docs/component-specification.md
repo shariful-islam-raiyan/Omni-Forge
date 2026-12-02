@@ -188,7 +188,7 @@ format; there is no cross-adapter standard for this file, by design.
    second one encountered (in sorted order) is excluded.
 
 A manifest with any error is excluded from the returned list rather than
-aborting the whole discovery pass, so `omni check` can report every
+aborting the whole discovery pass, so `rai check` can report every
 problem in one run.
 
 ## Implementation selection

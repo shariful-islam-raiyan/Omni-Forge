@@ -1,6 +1,6 @@
 //! Wires the `python-backend` adapter (`adapters/python-backend/`) into a
 //! `ProcessAdapter`. The manifest and script are embedded at compile time
-//! (so the `omni` binary is self-contained — no separate install step) and
+//! (so the `rai` binary is self-contained — no separate install step) and
 //! materialized into `.omniforge/adapters/python-backend/` on first use.
 
 use omni_adapter_api::ProcessAdapter;

@@ -1,4 +1,4 @@
-//! `omni seo check`/`omni seo report`: real, honest technical-SEO checks
+//! `rai seo check`/`rai seo report`: real, honest technical-SEO checks
 //! against an already-built `web`-like target's `index.html`.
 //!
 //! Deliberately a lightweight **string-based heuristic scan**, not a real
@@ -138,7 +138,7 @@ fn load_built_html(root: &Path, output_dir: &str, target: &str) -> Result<String
     let path = root.join(output_dir).join(target).join("index.html");
     fs::read_to_string(&path).map_err(|e| {
         format!(
-            "could not read '{}': {e}\n  these checks apply to an HTML page at '<output>/<target>/index.html'; run 'omni build {target}' first if it hasn't been built, or skip this command if '{target}' doesn't produce HTML at all",
+            "could not read '{}': {e}\n  these checks apply to an HTML page at '<output>/<target>/index.html'; run 'rai build {target}' first if it hasn't been built, or skip this command if '{target}' doesn't produce HTML at all",
             path.display()
         )
     })
@@ -203,7 +203,7 @@ fn run_common(cwd: &Path, target: &str, json: bool) -> Result<SeoReport, i32> {
     Ok(report)
 }
 
-/// `omni seo check <target>`: exits non-zero if any check fails -- a real
+/// `rai seo check <target>`: exits non-zero if any check fails -- a real
 /// gate, usable in CI.
 pub fn check(cwd: &Path, target: &str, json: bool) -> i32 {
     match run_common(cwd, target, json) {
@@ -221,7 +221,7 @@ pub fn check(cwd: &Path, target: &str, json: bool) -> i32 {
     }
 }
 
-/// `omni seo report <target>`: same checks, always exits 0 -- informational,
+/// `rai seo report <target>`: same checks, always exits 0 -- informational,
 /// for "show me what's there" rather than gating a build.
 pub fn report(cwd: &Path, target: &str, json: bool) -> i32 {
     match run_common(cwd, target, json) {

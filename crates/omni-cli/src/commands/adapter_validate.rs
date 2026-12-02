@@ -1,4 +1,4 @@
-//! `omni adapter validate <path>`: validates a third-party (or in-progress)
+//! `rai adapter validate <path>`: validates a third-party (or in-progress)
 //! adapter manifest **on its own**, with no `Adapter` trait implementation
 //! attached and no registration into this binary — exactly the tool a
 //! developer writing a new adapter (per `docs/adapter-protocol.md`'s

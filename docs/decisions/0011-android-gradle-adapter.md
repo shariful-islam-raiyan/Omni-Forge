@@ -49,7 +49,7 @@ Two adapter styles already existed: fully in-process with no subprocess
 JSON wire protocol (`python-backend`, via `ProcessAdapter`). Android fits
 neither: the *decision-making* (what project to generate, how to invoke
 Gradle, how to interpret its result) is naturally Rust code compiled into
-`omni` (in-process, like `web-static`), but producing a real APK
+`rai` (in-process, like `web-static`), but producing a real APK
 genuinely requires invoking a real external build tool that does not and
 should not need to speak OmniForge's own protocol. `android-gradle` is
 registered as `in-process/v1` (its `Adapter::validate`/`compile` are
@@ -85,7 +85,7 @@ locations that are real and usable but not `PATH`-advertised:
 
 A missing piece is `E-ANDROID-TOOLCHAIN-MISSING`, naming exactly what's
 missing, surfaced by `compile()` and (precisely, not via the generic
-`capabilities.requires` loop other adapters use) by `omni doctor`.
+`capabilities.requires` loop other adapters use) by `rai doctor`.
 
 ### `validate()` stays fast and offline; `compile()` does the real build
 `validate()` parses/schema-validates the entry file, resolves the root
@@ -94,9 +94,9 @@ in-process, no toolchain required. Only `compile()` detects the toolchain
 and invokes Gradle. This differs from `python-backend`, whose
 `validate()` *does* invoke the real toolchain — but that's an artifact of
 `ProcessAdapter` unifying validate/compile through one subprocess call,
-not a rule every adapter must follow. `omni check` for `android` is
-therefore fast even without a local Android install; `omni doctor` (or a
-real `omni build android`) is how a missing toolchain is actually
+not a rule every adapter must follow. `rai check` for `android` is
+therefore fast even without a local Android install; `rai doctor` (or a
+real `rai build android`) is how a missing toolchain is actually
 surfaced.
 
 ### Component template: the same fixed-substitution discipline, a different escaper
@@ -146,12 +146,12 @@ exists before copying it into `dist/` and reporting success — the same
 philosophy `web-static`/`python-backend` already follow.
 
 ## Consequences
-- `omni build android` now performs a real build: verified end-to-end on
+- `rai build android` now performs a real build: verified end-to-end on
   this project's own development machine, both as a crate-level
   integration test (`crates/omni-android-adapter/tests/compile.rs::
   builds_a_real_apk_end_to_end`, which genuinely invokes Gradle and
   asserts on the real APK) and via the real compiled CLI building
-  `examples/hello-android` (`omni build android` → a real
+  `examples/hello-android` (`rai build android` → a real
   `dist/android/app-debug.apk`, inspected with `aapt2 dump badging` and
   confirmed to report the declared package name, app label, and SDK
   versions).

@@ -7,7 +7,7 @@
 //! double-quoted string literal before being written into generated
 //! source. There is no logic, no loops, no conditionals, and nothing that
 //! takes an arbitrary string and executes/compiles it beyond the normal
-//! Kotlin compiler compiling source `omni` itself generated.
+//! Kotlin compiler compiling source `rai` itself generated.
 
 use std::collections::{BTreeMap, BTreeSet};
 

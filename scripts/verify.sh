@@ -20,7 +20,7 @@ echo "==> cargo test"
 # gracefully if it doesn't.
 OMNIFORGE_RUN_ANDROID_E2E=1 cargo test --workspace
 
-echo "==> omni doctor"
+echo "==> rai doctor"
 cargo run -q -p omni-cli --manifest-path Cargo.toml -- doctor || true
 
 echo "==> building examples/hello-web"
@@ -124,7 +124,7 @@ if cargo run -q -p omni-cli --manifest-path Cargo.toml -- doctor 2>&1 | grep -q 
     cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
   )
 else
-  echo "    skipped: 'omni doctor' reports the android-gradle toolchain is not available on this machine"
+  echo "    skipped: 'rai doctor' reports the android-gradle toolchain is not available on this machine"
 fi
 
 echo "==> building examples/component-contracts-demo (component outputs + events, ADR 0018)"

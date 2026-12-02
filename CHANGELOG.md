@@ -1,6 +1,62 @@
 # Changelog
 
-## Unreleased — Real dependency vulnerability scanning in CI, two vulnerabilities fixed
+## 0.2.0 — CLI renamed to `rai`, real `rai test`, CI cache-poisoning fix, creator branding
+
+- **The primary CLI executable is now `rai`**, not `omni`. The framework
+  is still called OmniForge; crate names (`omni-core`, `omni-cli`, …),
+  schema identifiers (`omniforge.dev/...`), and the `omni.yaml` manifest
+  filename are unchanged. A deprecated `omni` binary (built from the same
+  `omni-cli` crate, zero duplicated logic) keeps working, printing a
+  one-line deprecation warning before running — see
+  `docs/migration-omni-to-rai.md`. Every doc, script, CI step, and
+  example was swept to teach `rai`.
+- **`rai test` is a real test runner now, not a stub.** For each target:
+  an explicit `test.targets.<name>` command in `omni.yaml` (real
+  subprocess, no shell, controlled environment, enforced timeout), or
+  absent that, a documented convention detected only when its real
+  marker file exists (`cargo test` for `Cargo.toml`, `go test ./...` for
+  `go.mod`, `npm test` for a real `package.json` test script,
+  `pytest`/`unittest discover -s tests` for a `tests/` directory) — or
+  honestly `notestsfound` when neither applies. Writes
+  `dist/test-report.json` (new schema, `omniforge.dev/test-report/v1`).
+  Found and fixed two real bugs along the way: `unittest discover`'s
+  default start directory silently finds zero tests in a subdirectory
+  without `__init__.py` (fixed by passing `-s tests` explicitly), and
+  plain `Command::new("npm")` fails to spawn at all on Windows because
+  `npm` on `PATH` there is a `.cmd` shim (fixed by adding `npm.cmd` to
+  `known_aliases`, mirroring the existing `python`/`node` alias
+  handling). 7 new integration tests
+  (`crates/omni-cli/tests/test_command.rs`) plus 2 schema round-trip
+  tests. See `docs/testing.md`.
+- **GitHub Actions cache-poisoning fix.** Every job that caches
+  `~/.cargo/registry`/`~/.cargo/git`/`target` previously used the
+  combined `actions/cache@v4` action, which both restores and saves on
+  every run — including a `pull_request` run, a real (if previously
+  LOW-severity, no-secrets) risk class GitHub's own documentation warns
+  about. Split into `actions/cache/restore@v4` (every run, read-only)
+  and a separate `actions/cache/save@v4` gated to
+  `github.event_name == 'push' && github.ref == 'refs/heads/main'` — a
+  pull request can no longer influence what a trusted `main` run
+  restores. Also added `persist-credentials: false` to every
+  `actions/checkout` step (none of these jobs push or fetch
+  authenticated, so the token has no legitimate use and is now disabled
+  outright). See `docs/security-model.md`.
+- **Creator branding in `rai create`'s default template.** Generated
+  `omni.yaml` now carries a `project.framework` block (name/creator/
+  repository — crediting OmniForge and Shariful Islam Raiyan) and a
+  separate, user-editable `project.metadata` block (description/author/
+  email/license — blank author/email by default, never invented). Both
+  are new, fully optional, additive schema fields. The generated project
+  also gets its own `README.md` (project-specific walkthrough) and a
+  default MIT `LICENSE`, independent of OmniForge's own license. See
+  `docs/project-structure.md`.
+- New docs: `docs/why-omniforge.md` (honest comparison against Flutter,
+  React Native, Electron, Tauri, Bazel, Nx, Turborepo — what each
+  actually solves and where OmniForge fits), `docs/cli-reference.md`,
+  `docs/project-structure.md`, `docs/versioning.md`, `docs/installation.md`,
+  `docs/upgrading.md`, `docs/migration-omni-to-rai.md`.
+
+## 0.2.0 — Real dependency vulnerability scanning in CI, two vulnerabilities fixed
 
 - **`cargo audit` now runs for real on every push/PR**, as its own
   independent `dependency-audit` CI job (so a new advisory never blocks
@@ -23,7 +79,7 @@
   confusion/secret-redaction non-findings, and the permissions change
   above, stated precisely rather than claimed in the abstract.
 
-## Unreleased — Component outputs and sibling output references, plus a real event-attribute contract
+## 0.2.0 — Component outputs and sibling output references, plus a real event-attribute contract
 
 - **Component outputs are now real, not just schema-accepted.** An
   output's `value` must be exactly one `{{input_name}}` placeholder
@@ -54,7 +110,7 @@
   `scripts/verify.sh`/`ci.yml` extended with a real build-and-grep check
   of the new example.
 
-## Unreleased — A real `rust-backend` adapter: Rust compiling to a native executable
+## 0.2.0 — A real `rust-backend` adapter: Rust compiling to a native executable
 
 - **New adapter: `rust-backend`.** Same architecture as `go-backend`
   (compiles to a real, standalone native executable via a real `rustc`,
@@ -82,7 +138,7 @@
   across its `ubuntu-latest`/`windows-latest`/`macos-latest` matrix —
   no new CI install step needed.
 
-## Unreleased — A real code-level fix for the symlink/junction output-path escape
+## 0.2.0 — A real code-level fix for the symlink/junction output-path escape
 
 - **Security fix, not just a doc correction.** A previous milestone added
   a real adversarial test proving `OutputDir::join` (the function every
@@ -96,7 +152,7 @@
   symlink (or, on Windows, a directory junction/reparse point — created
   with `mklink /J`, which needs no elevation) whose real target escapes
   the canonical root. `OutputDir::join`, the dev server's per-request
-  path resolution (`crates/omni-cli/src/http.rs`), and `omni package`'s
+  path resolution (`crates/omni-cli/src/http.rs`), and `rai package`'s
   target/zip paths (`crates/omni-cli/src/commands/package.rs`) now all go
   through it. Plain `safe_join` is unchanged (still intentionally
   lexical-only, for the handful of callers where `base` isn't yet
@@ -113,7 +169,7 @@
   real fix and its honestly-stated residual TOCTOU risk, replacing
   wording that previously only described the gap.
 
-## Unreleased — A real `windows-desktop` adapter: the first desktop target
+## 0.2.0 — A real `windows-desktop` adapter: the first desktop target
 
 - **New adapter and new crate: `windows-desktop` (`omni-windows-adapter`).**
   The first OmniForge target that isn't `web`, `backend`, or `android`.
@@ -137,13 +193,13 @@
   (`omniforge.dev/windows-app/v1`), registered in
   `omni_core::schema::SchemaKind`.
 - **A real gap found and fixed**: the first draft of `validate()` only
-  rendered the template and never invoked `rustc`, so `omni check`
+  rendered the template and never invoked `rustc`, so `rai check`
   reported success for Rust source `rustc` itself would reject. Fixed by
   running a real `rustc --emit=metadata` type-check in `validate()` —
   writes nothing lasting, catches every real compile error category —
   caught by a dedicated test that failed honestly on the first run.
 
-## Unreleased — A real Go adapter, compiling to a native executable
+## 0.2.0 — A real Go adapter, compiling to a native executable
 
 - **New adapter: `go-backend`.** Architecturally distinct from every
   adapter before it: `node-backend`/`typescript-backend`/`python-backend`
@@ -178,9 +234,9 @@
   for a compiled binary that must run as its own process. Documented as
   a real, tracked gap (ADR 0015) rather than worked around per-adapter.
 
-## Unreleased — `omni adapter validate`: a real adapter-SDK tool
+## 0.2.0 — `rai adapter validate`: a real adapter-SDK tool
 
-- **New command: `omni adapter validate <path>`.** Validates a
+- **New command: `rai adapter validate <path>`.** Validates a
   third-party or in-progress adapter manifest **on its own** — schema
   validation against `specs/adapter.schema.json`, then the same
   conformance invariants (`omni_adapter_api::conformance::check_manifest`,
@@ -196,7 +252,7 @@
   the real schema/conformance bar before ever wiring it into
   `crates/omni-cli/src/registry.rs`.
 
-## Unreleased — CI matrix expansion (macOS; Node.js in the main gate)
+## 0.2.0 — CI matrix expansion (macOS; Node.js in the main gate)
 
 - `.github/workflows/ci.yml`'s main `test` job now also runs on
   `macos-latest` (previously `ubuntu-latest`/`windows-latest` only), and
@@ -204,14 +260,14 @@
   job did) so `node-backend`/`typescript-backend`'s tests run for real in
   CI rather than silently skipping. Added explicit build-and-verify steps
   for `examples/hello-node` and `examples/hello-typescript` (real `node`/
-  `tsc` execution, real artifact checks), and an `omni seo check web` step
+  `tsc` execution, real artifact checks), and an `rai seo check web` step
   against `examples/hello-web`. **Configured, not yet observed to run**:
   this environment has no way to trigger or watch a GitHub Actions run
   complete, so this is real, validated-as-syntactically-correct YAML
   (parsed with this project's own `serde_yaml` dependency), not a
   "verified green" claim — the next push to `main` is the real test.
 
-## Unreleased — Honest SEO foundations for `web-static`
+## 0.2.0 — Honest SEO foundations for `web-static`
 
 - **New optional `seo:` block** in the web app manifest
   (`specs/webapp.schema.json`, `omni.yaml`'s `web/app.yaml`): real,
@@ -228,17 +284,17 @@
   any other adapter, no multi-page sitemap, no schema.org types beyond
   `WebSite` — this adapter only ever renders one page and has no data to
   honestly back anything richer).
-- **New commands: `omni seo check <target>` / `omni seo report
+- **New commands: `rai seo check <target>` / `rai seo report
   <target>`.** Real checks against an already-built target's
   `index.html` — title, description, viewport, canonical, single `<h1>`,
   image `alt` text, indexability. `check` exits non-zero on any failure
   (a real CI gate); `report` is the same analysis, always exiting 0.
   `--json` output on both. Never claims a ranking outcome — only reports
   presence/absence of real technical-SEO signals.
-- `examples/hello-web` now carries a real `seo:` block and passes `omni
+- `examples/hello-web` now carries a real `seo:` block and passes `rai
   seo check web` for real, exercised by `scripts/verify.sh`.
 
-## Unreleased — A real TypeScript adapter, with genuine type-checking
+## 0.2.0 — A real TypeScript adapter, with genuine type-checking
 
 - **New adapter: `typescript-backend`.** Structurally identical to
   `node-backend` (same wire protocol, same artifact layout) with one real
@@ -256,7 +312,7 @@
   uses `shell: true`. Fixed by invoking npm's own bundled `npx-cli.js`
   (a plain `.js` file) directly with `node` instead, on Windows only; off
   Windows a bare `tsc`/`npx` already works. See ADR 0013 for the full
-  story, including why `omni doctor` deliberately does not check `tsc`
+  story, including why `rai doctor` deliberately does not check `tsc`
   availability for this adapter (it would report a false `MISSING`).
 - Fixed a latent float-vs-integer `timeout` bug shared by `node-backend`'s
   and `typescript-backend`'s inner `child_process.spawnSync` calls
@@ -264,7 +320,7 @@
   exercising `typescript-backend`'s longer, split timeout budget for
   real; both are now rounded.
 
-## Unreleased — Parallel build scheduling across targets
+## 0.2.0 — Parallel build scheduling across targets
 
 - **`omni.yaml`'s `build.parallel` field is now acted on** (previously
   stored but ignored). `false` (the default, unchanged) builds targets one
@@ -287,7 +343,7 @@
   already `Send + Sync` by construction (plain owned data, no interior
   mutability).
 
-## Unreleased — A second real backend-language adapter (`node-backend`)
+## 0.2.0 — A second real backend-language adapter (`node-backend`)
 
 - **New adapter: `node-backend`, a second out-of-process `backend`-target
   adapter.** Proves `ProcessAdapter` (`crates/omni-adapter-api/src/process.rs`)
@@ -323,10 +379,10 @@
   component via `implementations.backend.adapter` — both target `backend`;
   neither is a new target name.
 
-## Unreleased — A real Android adapter
+## 0.2.0 — A real Android adapter
 
 - **New target: `android`, via a new `android-gradle` adapter.**
-  `omni build android` genuinely generates a minimal Gradle project (one
+  `rai build android` genuinely generates a minimal Gradle project (one
   `Activity`, one `TextView`) and invokes a real, locally-discovered
   Gradle to produce a real, debug-signed APK — verified by re-opening it
   as a zip archive and confirming `AndroidManifest.xml`/`classes.dex` are
@@ -369,7 +425,7 @@
   `~/.gradle/wrapper/dists/*/*/gradle-*`, so this adapter never needs to
   download Gradle itself) — Windows paths verified directly; macOS/Linux
   default paths implemented but not verified on an actual macOS/Linux
-  machine (see ADR 0011). `omni doctor` reports exactly what was found
+  machine (see ADR 0011). `rai doctor` reports exactly what was found
   (or what's missing) for `android-gradle`, via a dedicated code path
   rather than the generic `capabilities.requires` loop other adapters use.
 - **Two real, non-obvious bugs found and fixed while building this**,
@@ -409,7 +465,7 @@
   android-app schema), 8 unit + 3 integration in `omni-android-adapter`
   (including the real end-to-end Gradle build, gated as described above).
 
-## Unreleased — Component composition
+## 0.2.0 — Component composition
 
 - **New: component composition.** A component's `component.yaml` may
   declare `composes`: named slots whose value is another, separately
@@ -466,9 +522,9 @@
   example's `.omniforge/cache` by hand and re-running the previously
   failing test, which now passes).
 
-## Unreleased — Real packaging, and a public release
+## 0.2.0 — Real packaging, and a public release
 
-- New `omni package <target|all>`: archives an already-built target's
+- New `rai package <target|all>`: archives an already-built target's
   `dist/<target>/` into a single `dist/<target>.zip`. Generic across any
   target/adapter (packaging a flat output directory needs no
   adapter-specific knowledge) — implemented once at the CLI level, not as
@@ -476,7 +532,7 @@
 - **Corrected a false capability claim**: `adapters/web-static/adapter.yaml`
   previously declared `package` as a supported operation despite the
   `Adapter` trait never having a `package` method and nothing ever
-  dispatching it. Removed the claim; `omni package` above is the real
+  dispatching it. Removed the claim; `rai package` above is the real
   functionality in its place.
 - Added 4 tests (`crates/omni-cli/tests/cli.rs`): a real zip archive is
   produced and read back (not just checked for existence) with content
@@ -487,14 +543,14 @@
   professional README, CONTRIBUTING/SECURITY/CODE_OF_CONDUCT updates,
   GitHub issue/PR templates, and a root `ROADMAP.md`. Verified the
   documented `cargo install --git` installation workflow end-to-end
-  (including `omni create`/`check`/`build`/`dev`) from a build produced
+  (including `rai create`/`check`/`build`/`dev`) from a build produced
   in a directory with no relationship to the original development tree.
 - Added 115 tests total (was 111), all passing.
 
-## Unreleased — Unified Application Runtime and Developer Experience
+## 0.2.0 — Unified Application Runtime and Developer Experience
 
-- **`omni dev` is now a real, unified, multi-target dev runtime.**
-  `omni dev [targets...] [--port NAME=PORT]` builds and serves every
+- **`rai dev` is now a real, unified, multi-target dev runtime.**
+  `rai dev [targets...] [--port NAME=PORT]` builds and serves every
   enabled (or named) target at once: a managed, supervised, real child
   process for any target whose adapter declares dev-serve support (today:
   `backend`), the CLI's own static file server for in-process targets
@@ -528,7 +584,7 @@
   (`crates/omni-core/src/spec/api_contract.rs`), replacing ad hoc
   `jsonschema` calls that only lived in one test file.
 - **A target's `contract:` is now a real build dependency**, not only a
-  test-time check: `omni build`/`omni check` schema-validate the declared
+  test-time check: `rai build`/`rai check` schema-validate the declared
   `api-contract.json` as part of building that target, and its bytes are
   now part of the build cache key (previously, editing the contract did
   not invalidate the cache).
@@ -556,7 +612,7 @@
 - `.github/workflows/ci.yml` gained a separate `browser-e2e` job (so a
   Node-side issue never blocks the core Rust gate).
 
-## Unreleased — Full-stack example and API contracts
+## 0.2.0 — Full-stack example and API contracts
 
 - New versioned, language-neutral API contract format
   (`specs/api-contract.schema.json`, `omniforge.dev/api-contract/v1`): a
@@ -576,7 +632,7 @@
   that starts a real stdlib HTTP server implementing `GET /api/greeting`
   and `POST /api/echo`, exactly as declared in
   `examples/hello-fullstack/backend/api-contract.json`. Its default
-  invocation (what `omni build backend` actually runs) is byte-for-byte
+  invocation (what `rai build backend` actually runs) is byte-for-byte
   the same one-shot contract every other python-backend component already
   uses — nothing about the build path changed.
 - New real browser-side API client (`examples/hello-fullstack/public/api-client.js`),
@@ -594,17 +650,17 @@
   made `pub` so this harness reuses the exact same environment allowlist
   as the real adapter mechanism.
 - New `crates/omni-cli/tests/build_all_partial_failure.rs`, proving (not
-  changing) that `omni build all` already reports each enabled target's
+  changing) that `rai build all` already reports each enabled target's
   status independently and that one target's failure doesn't erase
   another's artifacts.
 - `scripts/verify.sh` and `.github/workflows/ci.yml` now also build
-  `examples/hello-fullstack` with `omni build all` and verify both
+  `examples/hello-fullstack` with `rai build all` and verify both
   targets' artifacts.
 - Added 12 tests (76 → 88), all passing: 4 API contract schema/parse
   tests, 7 full-stack HTTP end-to-end tests, 1 build-all partial-failure
   test.
 
-## Unreleased — Out-of-process adapters
+## 0.2.0 — Out-of-process adapters
 
 - Real out-of-process adapter execution engine
   (`omni-adapter-api::process`): safe argv-only spawning, controlled
@@ -621,7 +677,7 @@
 - `crates/omni-cli` gained a `lib` target so adapter failure modes
   (missing toolchain, unsafe paths, unsupported operations) can be tested
   deterministically rather than through flaky environment manipulation.
-- Fixed: `omni doctor` could report a working toolchain as missing on
+- Fixed: `rai doctor` could report a working toolchain as missing on
   Windows installs where `python`/`python3` on `PATH` are broken Store
   alias stubs; it now tries the same platform-aware candidate list
   (`python3`, `python`, `py`) adapter invocation itself uses.
@@ -629,7 +685,7 @@
   deserialize from JSON that omits an absent field rather than writing it
   as explicit `null` — affects any adapter (not just `python-backend`)
   that hand-writes protocol responses.
-- Fixed: `omni clean` could transiently fail on Windows immediately after
+- Fixed: `rai clean` could transiently fail on Windows immediately after
   a build that wrote new files, due to real-time antivirus scanning
   locking them briefly; directory removal now retries briefly before
   surfacing a persistent failure.

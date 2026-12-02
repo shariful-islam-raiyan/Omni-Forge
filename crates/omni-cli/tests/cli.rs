@@ -1,4 +1,4 @@
-//! End-to-end CLI tests: drive the real `omni` binary against temp
+//! End-to-end CLI tests: drive the real `rai` binary against temp
 //! directories, exactly as a user would from a shell.
 
 use assert_cmd::Command;
@@ -7,7 +7,7 @@ use std::fs;
 use std::io::Read;
 
 fn bin() -> Command {
-    Command::cargo_bin("omni").unwrap()
+    Command::cargo_bin("rai").unwrap()
 }
 
 #[test]
@@ -16,7 +16,7 @@ fn version_and_help_work() {
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::contains("omni"));
+        .stdout(predicate::str::contains("rai"));
     bin()
         .arg("--help")
         .assert()
@@ -37,6 +37,19 @@ fn create_check_build_clean_round_trip() {
 
     let project_dir = dir.path().join("demo-site");
     assert!(project_dir.join("omni.yaml").is_file());
+
+    // Creator branding: the generated project credits OmniForge and its
+    // creator by default, while carrying a separate, user-editable
+    // metadata block for the project's own authorship.
+    assert!(project_dir.join("README.md").is_file());
+    assert!(project_dir.join("LICENSE").is_file());
+    let manifest = fs::read_to_string(project_dir.join("omni.yaml")).unwrap();
+    assert!(manifest.contains("creator: Shariful Islam Raiyan"));
+    assert!(manifest.contains("repository: https://github.com/shariful-islam-raiyan/Omni-Forge"));
+    assert!(manifest.contains("metadata:"));
+    let readme = fs::read_to_string(project_dir.join("README.md")).unwrap();
+    assert!(readme.contains("demo-site"));
+    assert!(readme.contains("OmniForge"));
 
     bin()
         .current_dir(&project_dir)
@@ -224,7 +237,7 @@ fn duplicate_component_names_fail_check() {
 }
 
 /// Full black-box proof that the out-of-process `python-backend` adapter
-/// works end to end through the real compiled `omni` binary: discovery,
+/// works end to end through the real compiled `rai` binary: discovery,
 /// resolution, adapter invocation, real script execution, and artifact
 /// verification — mirroring `create_check_build_clean_round_trip`'s web
 /// coverage, but for the backend target.
@@ -398,7 +411,7 @@ fn package_all_packages_every_enabled_target() {
     assert!(project_dir.join("dist/web.zip").is_file());
 }
 
-/// Security regression test (not a hypothetical): `omni package`'s zip
+/// Security regression test (not a hypothetical): `rai package`'s zip
 /// entry names come from `path.strip_prefix(&target_dir)` on files
 /// `walkdir` actually found *inside* `target_dir` (`crates/omni-cli/src/
 /// commands/package.rs::package_one`) — never from untrusted input

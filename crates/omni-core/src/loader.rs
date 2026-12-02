@@ -29,7 +29,7 @@ pub fn find_project_root(start: &Path) -> Result<PathBuf> {
                         "E-PROJECT-NOT-FOUND",
                         format!("no '{PROJECT_FILE_NAME}' found in '{}' or any parent directory", start.display()),
                     )
-                    .with_suggestion("run 'omni create <name>' to scaffold a new project, or cd into an existing one"),
+                    .with_suggestion("run 'rai create <name>' to scaffold a new project, or cd into an existing one"),
                 ));
             }
         }

@@ -4,6 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-stable-orange.svg)](rust-toolchain.toml)
 
+Created by [Shariful Islam Raiyan](https://github.com/shariful-islam-raiyan) · CLI: `rai` (previously `omni` — see [migration guide](docs/migration-omni-to-rai.md))
+
 **A language-neutral build-orchestration framework: one project
 specification, one component/contract system, one CLI — multiple build
 targets, each produced by a dedicated adapter.**
@@ -64,7 +66,7 @@ piece of real work to an adapter through a documented interface
 
 Today, seven real adapters exist, covering three adapter *styles*:
 
-- **In-process** — runs directly inside the `omni` binary, no subprocess.
+- **In-process** — runs directly inside the `rai` binary, no subprocess.
   **`web-static`** renders a small, deliberately non-Turing-complete
   `{{field}}` template into a real static website (HTML/CSS/JS), every
   input HTML-escaped.
@@ -85,7 +87,7 @@ Today, seven real adapters exist, covering three adapter *styles*:
   **`windows-desktop`** (real `rustc` → a real native Windows
   executable, run directly) — the first non-web/backend/Android target.
 
-The `omni` CLI ties this together: it validates your project, resolves
+The `rai` CLI ties this together: it validates your project, resolves
 which component implements which target, builds (with a real
 content-addressed local cache, optionally in parallel across independent
 targets), and runs a **unified development server** that builds and
@@ -137,6 +139,11 @@ written in different languages — is largely language-independent, and
 can be built once, correctly, with real tests, instead of being
 re-invented per project or per language ecosystem.
 
+For a longer, honest comparison against Flutter, React Native, Electron,
+Tauri, Bazel, Nx, and Turborepo — what each actually solves, where
+OmniForge fits, and what's real today versus planned — see
+[docs/why-omniforge.md](docs/why-omniforge.md).
+
 ## How this differs from using each tool directly
 
 Nothing above replaces your language's own compiler, bundler, or test
@@ -144,11 +151,11 @@ runner — an adapter *calls* those. What OmniForge adds on top:
 
 | Without OmniForge | With OmniForge |
 |---|---|
-| Each language's tool has its own config format, invoked separately. | One project file (`omni.yaml`) describes every target; one CLI (`omni`) drives all of them. |
-| Starting a frontend dev server and a backend dev server is two terminals, two manual steps, and you track ports yourself. | `omni dev` builds and starts every enabled target at once, auto-picks free ports (or lets you pin them), prints each one's URL, and stops everything cleanly on Ctrl-C — including a real graceful-then-hard-kill shutdown of the backend process. |
+| Each language's tool has its own config format, invoked separately. | One project file (`omni.yaml`) describes every target; one CLI (`rai`) drives all of them. |
+| Starting a frontend dev server and a backend dev server is two terminals, two manual steps, and you track ports yourself. | `rai dev` builds and starts every enabled target at once, auto-picks free ports (or lets you pin them), prints each one's URL, and stops everything cleanly on Ctrl-C — including a real graceful-then-hard-kill shutdown of the backend process. |
 | "Does the frontend's expected API shape match what the backend actually returns?" is usually checked by hand or not at all. | A declared contract (`api-contract.json`) is schema-validated as part of the build and checked against real HTTP responses in tests — see [Components and the API contract format](#components-and-the-api-contract-format). |
 | A stale build cache serving wrong output is a per-tool, per-project risk you manage yourself. | One content-addressed cache, with a documented, tested key (component source, entry file, declared contract, `public/` assets) — editing any of those busts the cache. |
-| Partial build failures (one target broken, others fine) often abort everything or require custom scripting. | `omni build all`/`omni dev` report each target's status independently; one target failing doesn't erase another's output. |
+| Partial build failures (one target broken, others fine) often abort everything or require custom scripting. | `rai build all`/`rai dev` report each target's status independently; one target failing doesn't erase another's output. |
 
 What OmniForge does **not** do: replace your compiler/bundler, run
 arbitrary code in any language you point it at, or provide a sandboxed
@@ -175,7 +182,7 @@ omni.yaml ──► omni-core (load, validate, discover, resolve, plan, cache)
                     ▼
             dist/build-report.json
 
-omni dev: builds every enabled target the same way, then either serves
+rai dev: builds every enabled target the same way, then either serves
 it (web-like targets, in-process static server) or starts it as a real,
 supervised child process (an adapter-declared "dev" capability) — both
 stopped cleanly on Ctrl-C.
@@ -206,14 +213,14 @@ resource this project doesn't have yet.
 | `go-backend` adapter | Implemented (Windows verified; macOS/Linux unverified) | Real `go build` to a genuine native executable, run directly (no interpreter) — see [ADR 0015](docs/decisions/0015-go-backend-adapter.md) and `examples/hello-go` |
 | `rust-backend` adapter | Implemented | Real `rustc` to a genuine native executable, run directly (no interpreter) — needs no new toolchain, Rust is this project's own hard dependency; see [ADR 0017](docs/decisions/0017-rust-backend-adapter.md) and `examples/hello-rust` |
 | `android-gradle` adapter | Implemented (Windows verified; macOS/Linux unverified) | Real Gradle invocation produces a real, verified debug APK; see [ADR 0011](docs/decisions/0011-android-gradle-adapter.md) and `examples/hello-android` |
-| Unified `omni dev` (multi-target, real process lifecycle) | Implemented | Graceful-then-hard-kill shutdown, verified against the real compiled binary with a genuine OS signal |
+| Unified `rai dev` (multi-target, real process lifecycle) | Implemented | Graceful-then-hard-kill shutdown, verified against the real compiled binary with a genuine OS signal |
 | API contract format + validation | Implemented | A **custom** format (not OpenAPI — see below), with build-time validation and reusable request/response validators |
 | Full-stack example (web ↔ backend over a declared contract) | Implemented | `examples/hello-fullstack`, checked at the HTTP, process-lifecycle, and real-browser levels |
 | Local build cache | Implemented | Content-addressed, scoped (see [docs/caching.md](docs/caching.md)) |
 | Component composition (one component's rendered output embedded in another's) | Implemented | `composes` in `component.yaml`; `web-static` only; see [ADR 0010](docs/decisions/0010-component-composition-via-slots.md) and `examples/navbar-demo` |
 | Component outputs + sibling output references + events | Implemented | An output relabels one declared input (`{{input_name}}`, validated); a composed sibling slot may consume it via `${slot.output}`, resolved in dependency order with real cycle detection; a declared event becomes a real `data-omni-event="name"` attribute via `{{on:name}}` — not wired to any behavior, since there's no JS runtime. See [ADR 0018](docs/decisions/0018-component-outputs-and-events.md) and `examples/component-contracts-demo` |
-| SEO foundations (metadata, canonical, Open Graph, `robots.txt`, `sitemap.xml`, minimal JSON-LD, `omni seo check`/`report`) | Implemented | Honestly scoped to `web-static`'s real one-page output — see [ADR 0014](docs/decisions/0014-seo-foundations.md) and [docs/seo.md](docs/seo.md) |
-| `omni test` | Partial | Reports honestly that no adapter implements the `test` operation yet — never fakes a pass |
+| SEO foundations (metadata, canonical, Open Graph, `robots.txt`, `sitemap.xml`, minimal JSON-LD, `rai seo check`/`report`) | Implemented | Honestly scoped to `web-static`'s real one-page output — see [ADR 0014](docs/decisions/0014-seo-foundations.md) and [docs/seo.md](docs/seo.md) |
+| `rai test` | Implemented (project-config + convention detection; no adapter-native `test` operation yet) | Real per-target test execution: explicit `test.targets.<name>` command, or a documented convention (`cargo test`, `go test ./...`, `npm test`, `pytest`/`unittest discover`) — never fakes a pass when neither applies. See [docs/testing.md](docs/testing.md) |
 | Parallel build scheduling across targets | Implemented | `omni.yaml`'s `build.parallel: true` builds independent targets concurrently (one OS thread each); default stays `false` (sequential, unchanged). Does not parallelize within one target's own component graph yet |
 | Third-party adapter trust/enablement | Planned | Only adapters this repository ships and reviews can run today |
 | Adapter sandboxing beyond argv/env/cwd/timeout | Blocked | No third-party adapter exists yet to sandbox; see security model |
@@ -237,8 +244,8 @@ README's table as a summary, that one as the source of truth.
 | `backend` | `typescript-backend` | **Implemented** (Windows verified; macOS/Linux unverified) | Real `tsc` type-checking + compile + Node execution — requires Node.js + npm (TypeScript itself resolved on demand); see [ADR 0013](docs/decisions/0013-typescript-backend-adapter.md) |
 | `backend` | `go-backend` | **Implemented** (Windows verified; macOS/Linux unverified) | A real, standalone native executable, compiled by a real `go build` and run directly — requires a Go toolchain on `PATH`; see [ADR 0015](docs/decisions/0015-go-backend-adapter.md) |
 | `backend` | `rust-backend` | **Implemented** | A real, standalone native executable, compiled by a real `rustc` and run directly — requires no new toolchain (Rust is this project's own hard dependency); see [ADR 0017](docs/decisions/0017-rust-backend-adapter.md) |
-| `android` | `android-gradle` | **Implemented** (Windows verified; macOS/Linux unverified) | A real, debug-signed APK — requires a real local Android SDK, JDK, and a discoverable Gradle distribution (`omni doctor` reports exactly what was found); see [ADR 0011](docs/decisions/0011-android-gradle-adapter.md) |
-| `windows` | `windows-desktop` | **Implemented** (Windows verified) | A real native Windows executable (PE32+), compiled by a real `rustc` and genuinely run — console only, no GUI window; requires a Rust toolchain on `PATH` (always true if you can build `omni` itself); see [ADR 0016](docs/decisions/0016-windows-desktop-adapter.md) |
+| `android` | `android-gradle` | **Implemented** (Windows verified; macOS/Linux unverified) | A real, debug-signed APK — requires a real local Android SDK, JDK, and a discoverable Gradle distribution (`rai doctor` reports exactly what was found); see [ADR 0011](docs/decisions/0011-android-gradle-adapter.md) |
+| `windows` | `windows-desktop` | **Implemented** (Windows verified) | A real native Windows executable (PE32+), compiled by a real `rustc` and genuinely run — console only, no GUI window; requires a Rust toolchain on `PATH` (always true if you can build `rai` itself); see [ADR 0016](docs/decisions/0016-windows-desktop-adapter.md) |
 | `ios`, `linux`, `macos` | — | **Not implemented** | These are valid target *names* (so `omni.yaml` won't reject them for existing), but enabling one with no adapter correctly fails with `E-BUILD-ADAPTER-UNAVAILABLE` rather than pretending to succeed |
 
 OmniForge's vocabulary is intentionally broader than its current adapter
@@ -298,12 +305,16 @@ To be unambiguous about what **not** to expect from the current release:
   compile time. Nothing is discovered on disk or downloaded.
 - **No sandboxing beyond argv/environment/working-directory/timeout
   control.** An adapter's child process runs with the same privileges as
-  the `omni` CLI itself — see [docs/security-model.md](docs/security-model.md).
+  the `rai` CLI itself — see [docs/security-model.md](docs/security-model.md).
 
 See [docs/roadmap.md](docs/roadmap.md) for the full breakdown and
 [ROADMAP.md](ROADMAP.md) for the high-level direction.
 
 ## Project structure
+
+This section covers the OmniForge *repository's* own structure. For what
+`rai create` generates and how a generated project's `omni.yaml` is laid
+out, see [docs/project-structure.md](docs/project-structure.md).
 
 ```
 specs/                     Versioned JSON Schemas for every document type
@@ -320,7 +331,7 @@ crates/omni-adapter-api/   The Adapter trait, the out-of-process
                             conformance checks.
 crates/omni-web-adapter/   The web-static adapter: template rendering,
                             asset copying, build-manifest generation.
-crates/omni-cli/           The `omni` binary (and a lib target, for
+crates/omni-cli/           The `rai` binary (and a lib target, for
                             white-box adapter tests): command wiring,
                             the build orchestrator, the unified dev-
                             process runtime (devrun.rs), the dev-mode
@@ -330,11 +341,11 @@ crates/omni-cli/           The `omni` binary (and a lib target, for
 adapters/web-static/       The web-static adapter's manifest.
 adapters/python-backend/   The python-backend adapter's manifest AND its
                             actual implementation — a real, stdlib-only
-                            Python script, embedded into the omni binary
+                            Python script, embedded into the rai binary
                             at compile time.
 adapters/node-backend/     The node-backend adapter's manifest AND its
                             actual implementation — a real, dependency-free
-                            Node.js script, embedded into the omni binary
+                            Node.js script, embedded into the rai binary
                             at compile time; see ADR 0012.
 adapters/typescript-backend/ Same shape, real tsc type-checking + compile
                             before Node execution; see ADR 0013.
@@ -344,7 +355,7 @@ adapters/go-backend/       Same shape, real go build to a native
 adapters/rust-backend/     Same shape, real rustc to a native executable,
                             run directly (no interpreter); see ADR 0017.
 adapters/windows-desktop/  The windows-desktop adapter's manifest.
-templates/basic/           What `omni create` scaffolds — also embedded
+templates/basic/           What `rai create` scaffolds — also embedded
                             into the binary at compile time.
 examples/hello-web/        A complete, buildable web example project.
 examples/hello-backend/    A complete, buildable backend example project
@@ -394,14 +405,14 @@ docs/                      Architecture, specs, protocol, security,
 
 ## Installation
 
-OmniForge ships as a single, self-contained binary (`omni`) — every
+OmniForge ships as a single, self-contained binary (`rai`) — every
 adapter manifest, the Python adapter's script, every JSON Schema, and
-the project templates `omni create` scaffolds are **embedded into the
+the project templates `rai create` scaffolds are **embedded into the
 binary at compile time** (`include_str!`, not read from disk at
 runtime). This was verified directly: building from a plain copy of this
 repository placed in an unrelated directory, with no relationship to the
 original checkout, and running the resulting binary from a third,
-unrelated directory — `omni --version`, `doctor`, `adapter list`,
+unrelated directory — `rai --version`, `doctor`, `adapter list`,
 `create`, `check`, `build`, and `dev` all worked correctly with nothing
 but the installed executable.
 
@@ -412,18 +423,18 @@ No separate clone, no navigating into crate directories:
 
 ```sh
 cargo install --git https://github.com/shariful-islam-raiyan/Omni-Forge --branch main omni-cli
-omni --version
-omni doctor
-omni create my-project
+rai --version
+rai doctor
+rai create my-project
 cd my-project
-omni check
-omni build web
-omni dev
+rai check
+rai build web
+rai dev
 ```
 
 This clones the repository to a temporary build directory, compiles the
 `omni-cli` package (and, with it, `omni-core`/`omni-adapter-api`/
-`omni-web-adapter`), and installs the resulting `omni` binary to Cargo's
+`omni-web-adapter`), and installs the resulting `rai` binary to Cargo's
 install root (`~/.cargo/bin` by default — make sure that's on your
 `PATH`, exactly as `cargo install` always requires).
 
@@ -457,6 +468,17 @@ Releases are a reasonable future addition (tracked in
 from — this README will be updated with exact commands if/when that
 exists, not before.
 
+### Migrating from `omni`
+
+Every one of the install options above now produces **two** binaries:
+`rai` (the primary command — use this) and `omni` (a deprecated
+compatibility shim with identical behavior, which prints a one-line
+deprecation warning to stderr before running). Nothing breaks if you
+still type `omni build web` out of habit — it's the same code path as
+`rai build web`. New documentation, templates, and CI examples all teach
+`rai`. See [docs/migration-omni-to-rai.md](docs/migration-omni-to-rai.md)
+for the full command mapping and why the rename happened.
+
 ## Requirements and prerequisites
 
 - **Rust, stable** (see [`rust-toolchain.toml`](rust-toolchain.toml)) and
@@ -467,7 +489,7 @@ exists, not before.
   as `node` (or, on Debian/Ubuntu, `nodejs`) (for components using
   `node-backend`) — a project only needs the one its components actually
   declare. The `web` target needs nothing beyond Rust — `web-static`
-  renders in-process. Run `omni doctor` after installing to check what's
+  renders in-process. Run `rai doctor` after installing to check what's
   actually available on your machine.
 - **For contributing, or the optional real-browser test suite only**:
   Node.js 18+ — see [integration-tests/browser/README.md](integration-tests/browser/README.md).
@@ -476,16 +498,16 @@ exists, not before.
   platform + build-tools), a JDK, and a Gradle distribution discoverable
   on this machine (see [ADR 0011](docs/decisions/0011-android-gradle-adapter.md)
   for exactly how each is found — typically all three already exist if
-  Android Studio is installed). Run `omni doctor` to check.
+  Android Studio is installed). Run `rai doctor` to check.
 
 ## Quick start
 
 ```sh
-omni create hello-world
+rai create hello-world
 cd hello-world
-omni check
-omni build web
-omni dev             # serves every enabled target; prints each one's URL; Ctrl-C to stop
+rai check
+rai build web
+rai dev             # serves every enabled target; prints each one's URL; Ctrl-C to stop
 ```
 
 Several complete, ready-made examples ship in this repository — see
@@ -495,7 +517,7 @@ walkthrough of the first four:
 - [`examples/hello-web`](examples/hello-web) — the in-process
   `web-static` adapter.
 - [`examples/hello-backend`](examples/hello-backend) — the out-of-process
-  `python-backend` adapter; `omni build backend` there really spawns
+  `python-backend` adapter; `rai build backend` there really spawns
   Python and runs a real script.
 - [`examples/hello-node`](examples/hello-node) — the out-of-process
   `node-backend` adapter; same shape as `hello-backend`, a real Node.js
@@ -516,51 +538,54 @@ walkthrough of the first four:
   `data-omni-event="click"` attribute — see
   [ADR 0018](docs/decisions/0018-component-outputs-and-events.md).
 - [`examples/hello-android`](examples/hello-android) — the `android-gradle`
-  adapter; `omni build android` really invokes Gradle — see
+  adapter; `rai build android` really invokes Gradle — see
   [Android walkthrough](#android-walkthrough-a-real-built-apk) below.
 
 ## CLI command reference
 
 | Command | What it does |
 |---|---|
-| `omni --version` | Prints the installed CLI version. |
-| `omni create <name>` | Scaffolds a new project from the embedded `templates/basic`. Refuses to touch a non-empty directory. (Web-target scaffolding only today.) |
-| `omni check [--target <t>] [--json]` | Validates `omni.yaml`, discovers and validates components, and resolves each enabled (or specified) target without writing build output. For `backend`, this really spawns the Python adapter process in validate mode. |
-| `omni adapter list [--json]` | Lists adapters compiled into this CLI, their protocol (`in-process/v1` or `out-of-process/v1`), declared capabilities, and toolchain requirements. |
-| `omni adapter validate <path> [--json]` | Validates a third-party or in-progress adapter manifest on its own (schema + conformance) — accepts a directory or a direct `adapter.yaml` path. Does not register, load, or execute it. |
-| `omni doctor` | Checks the local Rust toolchain and each adapter's declared external tool requirements — actually invokes them (trying every known alias, e.g. `python3`/`python`/`py`), never assumes. |
-| `omni build <target\|all> [--allow-partial]` | Builds one target or every enabled target. Writes `dist/<target>/...` and `dist/build-report.json`. Fails (exit 1) if any enabled target has no available adapter, unless `--allow-partial` is passed. |
-| `omni dev [targets...] [--port NAME=PORT]` | Builds and serves every enabled target (or just the ones named) at once. `web`-like targets get a built-in static HTTP server; a target whose adapter declares dev-serve support (today: `backend`) gets a real, supervised, long-lived child process with graceful-then-hard-kill shutdown on Ctrl-C. Ports auto-pick free unless pinned via `omni.yaml` or `--port`. See [docs/dev-workflow.md](docs/dev-workflow.md). |
-| `omni test` | Validates the project and asks each enabled target's adapter to run its `test` operation. No shipped adapter implements `test` yet — reported honestly, never faked. |
-| `omni package <target\|all>` | Archives an already-built target's `dist/<target>/` into `dist/<target>.zip`. Run `omni build <target>` first — packaging and building are separate, explicit steps. Generic across every target; not adapter-specific. |
-| `omni clean` | Removes the project's build output directory, after verifying it resolves strictly inside the project root. |
-| `omni seo check <target> [--json]` | Real technical-SEO checks against an already-built target's `index.html` (title, description, viewport, canonical, single `<h1>`, image `alt` text, indexability). Exits non-zero on any failure — usable as a CI gate. See [docs/seo.md](docs/seo.md). |
-| `omni seo report <target> [--json]` | Same checks as `seo check`, always exits 0 — informational only. |
+| `rai --version` | Prints the installed CLI version. |
+| `rai create <name>` | Scaffolds a new project from the embedded `templates/basic`: `omni.yaml`, a working `web` target and component, a project-specific `README.md`, and a default MIT `LICENSE`. Credits OmniForge/its creator in `omni.yaml`'s `framework:` block and leaves a separate, user-editable `metadata:` block for your own author/description/license. Refuses to touch a non-empty directory. (Web-target scaffolding only today.) |
+| `rai check [--target <t>] [--json]` | Validates `omni.yaml`, discovers and validates components, and resolves each enabled (or specified) target without writing build output. For `backend`, this really spawns the Python adapter process in validate mode. |
+| `rai adapter list [--json]` | Lists adapters compiled into this CLI, their protocol (`in-process/v1` or `out-of-process/v1`), declared capabilities, and toolchain requirements. |
+| `rai adapter validate <path> [--json]` | Validates a third-party or in-progress adapter manifest on its own (schema + conformance) — accepts a directory or a direct `adapter.yaml` path. Does not register, load, or execute it. |
+| `rai doctor` | Checks the local Rust toolchain and each adapter's declared external tool requirements — actually invokes them (trying every known alias, e.g. `python3`/`python`/`py`), never assumes. |
+| `rai build <target\|all> [--allow-partial]` | Builds one target or every enabled target. Writes `dist/<target>/...` and `dist/build-report.json`. Fails (exit 1) if any enabled target has no available adapter, unless `--allow-partial` is passed. |
+| `rai dev [targets...] [--port NAME=PORT]` | Builds and serves every enabled target (or just the ones named) at once. `web`-like targets get a built-in static HTTP server; a target whose adapter declares dev-serve support (today: `backend`) gets a real, supervised, long-lived child process with graceful-then-hard-kill shutdown on Ctrl-C. Ports auto-pick free unless pinned via `omni.yaml` or `--port`. See [docs/dev-workflow.md](docs/dev-workflow.md). |
+| `rai test [targets...] [--json] [--timeout-secs <n>]` | Runs a real test command per target: an explicit `test.targets.<name>` command from `omni.yaml`, or a documented, adapter-specific convention (`cargo test`, `go test ./...`, `npm test`, `pytest`/`unittest discover`) detected only when its real marker file is present. Writes `dist/test-report.json`. Honestly reports `notestsfound` rather than faking a pass when neither applies. See [docs/testing.md](docs/testing.md). |
+| `rai package <target\|all>` | Archives an already-built target's `dist/<target>/` into `dist/<target>.zip`. Run `rai build <target>` first — packaging and building are separate, explicit steps. Generic across every target; not adapter-specific. |
+| `rai clean` | Removes the project's build output directory, after verifying it resolves strictly inside the project root. |
+| `rai seo check <target> [--json]` | Real technical-SEO checks against an already-built target's `index.html` (title, description, viewport, canonical, single `<h1>`, image `alt` text, indexability). Exits non-zero on any failure — usable as a CI gate. See [docs/seo.md](docs/seo.md). |
+| `rai seo report <target> [--json]` | Same checks as `seo check`, always exits 0 — informational only. |
 
 All commands return a non-zero exit code on failure and print structured,
 stable-coded diagnostics (e.g. `E-RESOLVE-NO-IMPLEMENTATION`,
 `E-ADAPTER-TOOLCHAIN-MISSING`) to stderr — see
 [docs/troubleshooting.md](docs/troubleshooting.md) for the full table.
+See [docs/cli-reference.md](docs/cli-reference.md) for the detailed,
+per-command reference (every flag, what each writes to disk, exact exit
+semantics).
 
 ## Example walkthrough: a static site
 
 ```sh
 cd examples/hello-web
-omni check                 # validate without building
-omni build web              # writes dist/web/
-omni dev web                 # serves it; prints READY web http://127.0.0.1:<port>
+rai check                 # validate without building
+rai build web              # writes dist/web/
+rai dev web                 # serves it; prints READY web http://127.0.0.1:<port>
 ```
 
 Open the printed URL: a real page with an `<h1>` from `web/app.yaml`, a
 message from the component's default input, and `public/style.css`
-applied. Press Ctrl-C to stop. `omni clean` removes `dist/`.
+applied. Press Ctrl-C to stop. `rai clean` removes `dist/`.
 
 ## Node.js backend walkthrough
 
 ```sh
 cd examples/hello-node
-omni check                 # validate without building
-omni build backend          # writes dist/backend/, really invokes node
+rai check                 # validate without building
+rai build backend          # writes dist/backend/, really invokes node
 cat dist/backend/output.txt  # real captured output from the real script
 ```
 
@@ -569,7 +594,7 @@ cat dist/backend/output.txt  # real captured output from the real script
 `backend/service.json` entry file — but its component declares
 `implementations.backend.adapter: node-backend` and its source is
 `service.js` instead of `service.py`. Requires a Node.js interpreter on
-`PATH` (`node`, or `nodejs` on Debian/Ubuntu); `omni doctor` reports
+`PATH` (`node`, or `nodejs` on Debian/Ubuntu); `rai doctor` reports
 exactly what's missing if it isn't found. See
 [ADR 0012](docs/decisions/0012-node-backend-adapter.md).
 
@@ -577,7 +602,7 @@ exactly what's missing if it isn't found. See
 
 ```sh
 cd examples/hello-fullstack
-omni dev
+rai dev
 ```
 
 You'll see each target build, then a `READY <target> http://127.0.0.1:<port>`
@@ -585,7 +610,7 @@ line as it starts serving — `backend` first (a real, supervised Python
 HTTP server process), then `web` (a static page whose `api_base` is baked
 in at build time to match `backend`'s configured port). Open the `web`
 URL: the page's own JavaScript fetches from the real backend and renders
-its response — not a simulated call. Press Ctrl-C: `omni dev` stops the
+its response — not a simulated call. Press Ctrl-C: `rai dev` stops the
 backend process (a graceful signal first, a hard kill only if that
 doesn't work within its grace period) and the static server, printing
 what happened to each before exiting.
@@ -603,8 +628,8 @@ for exactly what's automated vs. what that's still manual.
 
 ```sh
 cd examples/hello-android
-omni doctor          # shows exactly which SDK/JDK/Gradle will be used
-omni build android    # genuinely invokes Gradle; writes dist/android/app-debug.apk
+rai doctor          # shows exactly which SDK/JDK/Gradle will be used
+rai build android    # genuinely invokes Gradle; writes dist/android/app-debug.apk
 ```
 
 `dist/android/app-debug.apk` is a real, debug-signed Android package —
@@ -612,7 +637,7 @@ inspect it with `unzip -l` or Android's own `aapt2 dump badging` to see
 its real package name, app label, and SDK versions. Requires a real
 local Android SDK/JDK/Gradle (see
 [Requirements and prerequisites](#requirements-and-prerequisites) and
-[ADR 0011](docs/decisions/0011-android-gradle-adapter.md)); `omni doctor`
+[ADR 0011](docs/decisions/0011-android-gradle-adapter.md)); `rai doctor`
 reports exactly what's missing if the build can't run. See
 [examples/hello-android/README.md](examples/hello-android/README.md) for
 exactly what's verified vs. not (no emulator/device install, no release
@@ -639,7 +664,7 @@ Three implementation styles exist today, and a new adapter can use
 whichever fits its real toolchain:
 
 - **In-process** (`web-static`): implement the trait directly in Rust,
-  compiled into the `omni` binary, with no subprocess at all. Fastest,
+  compiled into the `rai` binary, with no subprocess at all. Fastest,
   but means the adapter's logic is Rust code.
 - **Out-of-process** (`python-backend`, via the generic, language-neutral
   `ProcessAdapter`): the adapter is a *separate process* speaking a
@@ -707,7 +732,7 @@ bodies as inline JSON Schema (draft-07) fragments, and per-status-code
 responses. It is **not** an OpenAPI document (see
 [Explicitly unsupported / planned](#explicitly-unsupported--planned)).
 A target can declare `contract: path/to/api-contract.json` in
-`omni.yaml`; when it does, `omni build`/`omni check` schema-validate that
+`omni.yaml`; when it does, `rai build`/`rai check` schema-validate that
 file as part of building the target, and its bytes become part of the
 build's cache key. The library also exposes reusable validators
 (`ApiOperation::validate_request_body`, `ApiResponse::validate_body`) so
@@ -720,18 +745,18 @@ real running backend. See [docs/api-contract-format.md](docs/api-contract-format
 ## Building, developing, testing, and cleaning
 
 ```sh
-omni build web                 # one target
-omni build all                 # every enabled target, independently
-omni build all --allow-partial # accept a target with no available adapter
-omni dev                       # build + serve every enabled target, managed lifecycle
-omni dev web backend --port web=5173 --port backend=9000
-omni test                      # honest "no tests implemented" report today
-omni package web                # dist/web.zip, from an already-built target
-omni clean                     # remove dist/, safely scoped to the project root
+rai build web                 # one target
+rai build all                 # every enabled target, independently
+rai build all --allow-partial # accept a target with no available adapter
+rai dev                       # build + serve every enabled target, managed lifecycle
+rai dev web backend --port web=5173 --port backend=9000
+rai test                      # explicit test.* config, or a real convention (cargo test/go test/npm test/pytest); honest "no tests found" otherwise
+rai package web                # dist/web.zip, from an already-built target
+rai clean                     # remove dist/, safely scoped to the project root
 ```
 
 See [docs/dev-workflow.md](docs/dev-workflow.md) for port configuration,
-what actually runs during `omni dev`, and the distinction between
+what actually runs during `rai dev`, and the distinction between
 development and production behavior.
 
 ### Testing this repository (for contributors)
@@ -759,7 +784,7 @@ npm test
 ## Troubleshooting
 
 Every error prints a stable code (`E-...`) and, usually, a suggestion.
-`omni check`/`omni doctor` catch most configuration and toolchain
+`rai check`/`rai doctor` catch most configuration and toolchain
 problems before a build. The full table of documented codes and fixes is
 [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -777,13 +802,20 @@ issues per [SECURITY.md](SECURITY.md) rather than as a public issue.
 See [ROADMAP.md](ROADMAP.md) for the high-level direction and
 [docs/roadmap.md](docs/roadmap.md) for the full, detailed,
 continuously-updated Implemented/Partial/Planned/Blocked breakdown that
-backs every status claim in this README.
+backs every status claim in this README. For versioning policy and how
+to upgrade, see [docs/versioning.md](docs/versioning.md) and
+[docs/upgrading.md](docs/upgrading.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). This license covers the OmniForge
+framework itself; a project you create with `rai create` gets its own
+separate `LICENSE` file (MIT by default, independent and yours to
+change).
 
 ## Acknowledgements
+
+Created and maintained by [Shariful Islam Raiyan](https://github.com/shariful-islam-raiyan).
 
 OmniForge is built on top of (and grateful to) the broader Rust and
 open-source ecosystem it depends on directly, including

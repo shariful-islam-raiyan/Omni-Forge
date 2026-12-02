@@ -49,7 +49,7 @@ than describing it:
   Not verified on an actual macOS/Linux machine (this project's only real
   development machine is Windows) — flagged the same honest way ADR
   0011/0012 flag their own macOS/Linux gaps.
-- **`omni doctor` cannot usefully check `tsc` availability the way it
+- **`rai doctor` cannot usefully check `tsc` availability the way it
   checks `python3`/`node`.** Its generic `requires` check is "try this
   exact executable name (plus known aliases) directly on PATH." That
   would report a false `MISSING` for `tsc` on any machine without a
@@ -62,7 +62,7 @@ than describing it:
   itself, not a doctor check that cannot model the fallback. Found via a
   real regression: adding `tsc` to `requires` broke
   `crates/omni-cli/tests/cli.rs::
-  adapter_list_and_doctor_run_without_a_project`, which asserts `omni
+  adapter_list_and_doctor_run_without_a_project`, which asserts `rai
   doctor` exits 0 on this project's own dev machine — a real false
   negative, not a test that needed loosening.
 - **`@types/node` isn't assumed installed.** Without it (and without the
@@ -84,9 +84,9 @@ than describing it:
   `node-backend`/`python-backend`) to leave real room for a cold-cache
   `tsc` resolution plus a genuine compile step, both real wall-clock time
   beyond a bare interpreter startup.
-- `omni doctor` will not surface a `tsc`-specific line for this adapter;
+- `rai doctor` will not surface a `tsc`-specific line for this adapter;
   a user who wants to know whether TypeScript will actually work should
-  run `omni build backend`/`omni check`, which exercises the adapter's
+  run `rai build backend`/`rai check`, which exercises the adapter's
   real resolution logic. This is a real, documented trade-off (precision
   over false confidence), not an oversight.
 - `examples/hello-typescript` is real, buildable, and includes a

@@ -33,7 +33,7 @@ module that spawns, feeds, times out, and reads a structured response
 from a one-shot adapter call (`ProcessAdapter`, `execute`,
 `resolve_executable`); the `devserver` module that spawns and *supervises*
 a long-lived dev-server process instead (`ManagedProcess::spawn`/`stop`,
-used by `omni dev` — see
+used by `rai dev` — see
 [ADR 0009](decisions/0009-unified-dev-process-lifecycle.md)); and a small
 conformance checker any adapter's own test suite can call. This is the
 one piece of machinery every out-of-process adapter — not just
@@ -46,7 +46,7 @@ one piece of machinery every out-of-process adapter — not just
 - `adapters/python-backend/adapter.py` (`python-backend`) runs
   **out-of-process**: a separate Python interpreter, spawned per build,
   speaking the wire protocol. Its manifest and script are embedded into
-  the `omni` binary at compile time (`crates/omni-cli/src/adapters/
+  the `rai` binary at compile time (`crates/omni-cli/src/adapters/
   python_backend.rs`) and materialized to `.omniforge/adapters/
   python-backend/adapter.py` on first use — so the binary is still
   self-contained, but the adapter itself genuinely runs as a separate OS
@@ -65,7 +65,7 @@ genuinely runs each independent target on its own OS thread
 (`std::thread::scope`) when `omni.yaml`'s `build.parallel` is `true` — see
 [docs/build-system.md](build-system.md#parallel-target-builds).
 
-**Unified dev runtime** (`crates/omni-cli/src/devrun.rs`) — `omni dev`'s
+**Unified dev runtime** (`crates/omni-cli/src/devrun.rs`) — `rai dev`'s
 orchestration: builds every requested/enabled target through the same
 `orchestrator::build_target` every other command uses, then starts each
 successfully-built one serving (a managed child process via `devserver`,
@@ -73,7 +73,7 @@ or the CLI's own static file server for an in-process adapter), and
 blocks for a shutdown signal before stopping everything. See
 [docs/dev-workflow.md](dev-workflow.md).
 
-## Data flow for `omni build web` vs `omni build backend`
+## Data flow for `rai build web` vs `rai build backend`
 
 ```mermaid
 flowchart TD
@@ -96,13 +96,13 @@ flowchart TD
 
 `examples/hello-fullstack` enables both `web` and `backend` targets in one
 `omni.yaml` — nothing new was needed in `omni-core` or the orchestrator for
-this; a project file enabling multiple targets, and `omni build all`
+this; a project file enabling multiple targets, and `rai build all`
 building each independently, already worked exactly as shown above. The
 `backend` target's component script (`svc.api/service.py`) is dual-mode:
-its default invocation (what `omni build backend` runs) is the same
+its default invocation (what `rai build backend` runs) is the same
 one-shot contract every other `python-backend` component uses; a
 `--serve <port>` convention of that one script starts a real HTTP server
-instead. `omni dev` now starts that server itself (via `adapter.yaml`'s
+instead. `rai dev` now starts that server itself (via `adapter.yaml`'s
 `dev` capability — see
 [decisions/0009-unified-dev-process-lifecycle.md](decisions/0009-unified-dev-process-lifecycle.md),
 which supersedes [ADR 0007](decisions/0007-backend-dev-server-is-example-scoped.md)'s
@@ -158,7 +158,7 @@ full write-ups in [docs/decisions/](decisions/):
   hand-crafted protocol requests) that black-box `assert_cmd` testing
   can't do reliably across platforms. See
   [decisions/0004-cli-lib-split.md](decisions/0004-cli-lib-split.md).
-- **A manifest capability, not a new wire-protocol operation, for `omni
+- **A manifest capability, not a new wire-protocol operation, for `rai
   dev`'s process management.** A generic `Run` operation would need an
   answer for every adapter about how a long-lived child hands off and
   what the protocol says about a response that never comes; `adapter.yaml`'s

@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://omniforge.dev/test-report/v1.schema.json",
+  "title": "OmniForge Test Report v1",
+  "type": "object",
+  "required": ["schema", "project", "timestamp", "status", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "omniforge.dev/test-report/v1" },
+    "project": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "timestamp": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["passed", "failed", "notestsfound"]
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["target", "status", "duration_ms", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "target": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["passed", "failed", "timedout", "error", "notestsfound"]
+          },
+          "command": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "exit_code": { "type": "integer" },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "source": { "type": "string" },
+          "stdout_tail": { "type": "string" },
+          "stderr_tail": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  }
+}

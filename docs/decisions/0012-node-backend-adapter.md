@@ -72,7 +72,7 @@ interpreter rather than just wiring the manifest:
   `nodejs` package has historically shipped a binary named `nodejs`, not
   `node` (a long-standing naming conflict with an unrelated package). Added
   alongside the existing `python3`/`python`/`py` table in the same function,
-  so `omni doctor` and the adapter's own toolchain resolution report this
+  so `rai doctor` and the adapter's own toolchain resolution report this
   accurately on that platform too — not verified on an actual
   Debian/Ubuntu machine (this project's development machine is Windows),
   but the same honest-until-verified posture `android-gradle`'s macOS/Linux

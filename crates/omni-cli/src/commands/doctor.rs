@@ -59,7 +59,7 @@ fn check_requirement(canonical: &str) -> Result<String, String> {
 pub fn run() -> i32 {
     println!("OmniForge environment check\n");
 
-    println!("CLI: omni {}", env!("CARGO_PKG_VERSION"));
+    println!("CLI: rai {}", env!("CARGO_PKG_VERSION"));
 
     match check_tool("rustc", "--version") {
         Ok(v) => println!("Rust toolchain: OK ({v})"),

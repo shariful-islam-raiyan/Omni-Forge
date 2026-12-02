@@ -137,5 +137,5 @@ exact overclaiming this project's documentation culture rejects.
   validation (no runtime exists), and reusable *versioned* component
   registries/distribution (today a component is just a directory under
   one project's own `lib/components/` — no fetching, no registry, no
-  version resolution across projects). A generic `omni test` runner for
+  version resolution across projects). A generic `rai test` runner for
   components is also unchanged — still Partial, as before.

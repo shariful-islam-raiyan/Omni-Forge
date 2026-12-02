@@ -9,7 +9,7 @@ talk to each other over real HTTP.
 
 - `svc.api` (`lib/components/svc.api/service.py`) is a real Python script.
   Run the normal way (`python service.py run-config.json`, exactly what
-  `omni build backend` does), it behaves like every other python-backend
+  `rai build backend` does), it behaves like every other python-backend
   component in this repo: prints a greeting, exits. Run with
   `--serve <port>`, it starts a real stdlib `http.server` implementing
   `GET /api/greeting` and `POST /api/echo`, exactly as declared in
@@ -27,29 +27,29 @@ talk to each other over real HTTP.
 
 ```sh
 cd examples/hello-fullstack
-omni build all
+rai build all
 ```
 
 This produces `dist/web/` (a static site) and `dist/backend/` (a packaged,
 runnable Python application) independently, plus one `dist/build-report.json`
-covering both targets. `omni build backend` on its own runs `svc.api/service.py`
+covering both targets. `rai build backend` on its own runs `svc.api/service.py`
 once, in its default one-shot mode, to produce `dist/backend/output.txt` as
 proof of execution — it does **not** start the HTTP server (a build must
 finish in finite time and must not leave a server running as a side effect;
 see `docs/decisions/0007-backend-dev-server-is-example-scoped.md`).
 
-## Running the full stack with `omni dev`
+## Running the full stack with `rai dev`
 
 ```sh
 cd examples/hello-fullstack
-omni dev
+rai dev
 ```
 
 This is now a real, unified dev workflow (see
 [docs/dev-workflow.md](../../docs/dev-workflow.md) and
 [ADR 0009](../../docs/decisions/0009-unified-dev-process-lifecycle.md),
 which supersedes ADR 0007's original "manual step" framing below):
-`omni dev` builds both targets, starts the backend's `--serve <port>` mode
+`rai dev` builds both targets, starts the backend's `--serve <port>` mode
 itself as a real, supervised child process (bound to the port configured
 in this project's `omni.yaml`, `4281`, matching `web/app.yaml`'s baked-in
 `api_base`), and serves the web target's static output on `4280`. Open
@@ -57,7 +57,7 @@ in this project's `omni.yaml`, `4281`, matching `web/app.yaml`'s baked-in
 reaches the real backend. Press Ctrl-C to stop both cleanly.
 
 You can still run the backend by hand exactly as before (useful for
-debugging the script in isolation, outside `omni dev`'s supervision):
+debugging the script in isolation, outside `rai dev`'s supervision):
 
 ```sh
 cd dist/backend
@@ -73,13 +73,13 @@ python app/service.py run-config.json --serve 8765
   a contract edit busting the build cache), validating responses against
   `backend/api-contract.json`. This is the **HTTP-contract level** of
   testing.
-- `crates/omni-cli/tests/dev_lifecycle.rs` drives the unified `omni dev`
+- `crates/omni-cli/tests/dev_lifecycle.rs` drives the unified `rai dev`
   runtime itself against this example: both targets starting and
   responding, graceful shutdown really stopping the real backend process
   and freeing its port, port conflicts, a missing toolchain, and an
   unexpected mid-session crash. This is the **process-lifecycle level**.
 - `integration-tests/browser/` drives a real headless Chromium against a
-  real `omni dev` process for this example: the page loads, the real
+  real `rai dev` process for this example: the page loads, the real
   `fetch()` call in `public/api-client.js` renders a real backend response,
   and a real browser-executed `fetch` round-trips `POST /api/echo`. This is
   the **real-browser level** — see that directory's README for setup (it

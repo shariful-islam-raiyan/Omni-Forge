@@ -26,7 +26,7 @@ primitive Gradle invocations already use (no-shell, controlled-env,
 bounded-timeout). It does **not** reuse `ProcessAdapter`/the out-of-
 process wire protocol at all, because there is no separate adapter
 *process* to speak that protocol to — the adapter's own decision-making
-runs in the `omni` binary itself, same as `web-static`.
+runs in the `rai` binary itself, same as `web-static`.
 
 Scope, stated as plainly as `web-static`'s (ADR 0003) and
 `android-gradle`'s: one project, one root `ui`-kind component, rendered
@@ -56,7 +56,7 @@ over. Tracked as Planned.
 
 A real, found-not-theorized gap this milestone closed: the first draft
 of `validate()` only rendered the template and never actually invoked
-`rustc`, so `omni check` reported success for Rust source `rustc` itself
+`rustc`, so `rai check` reported success for Rust source `rustc` itself
 would reject. Fixed by having `validate()` run a real
 `rustc --emit=metadata` type-check (compiles enough to catch every
 category of real compile error, writes nothing lasting — the temp

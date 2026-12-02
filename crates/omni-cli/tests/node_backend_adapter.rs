@@ -7,7 +7,7 @@
 //!
 //! These drive the real, embedded `adapters/node-backend/adapter.js`
 //! directly via `omni_adapter_api::process::execute`/`ProcessAdapter`, not
-//! through the compiled `omni` binary — this crate exposes a `lib` target
+//! through the compiled `rai` binary — this crate exposes a `lib` target
 //! (`omni_cli`) specifically so tests can do this without relying on
 //! environment-dependent tricks (e.g. clearing `PATH`) to simulate failure
 //! modes like a missing toolchain.

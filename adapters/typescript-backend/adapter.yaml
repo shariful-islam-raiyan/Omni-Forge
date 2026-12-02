@@ -14,13 +14,13 @@ capabilities:
     - validate
     - compile
   # 'node' runs this adapter's own wire-protocol script (adapter.js) and
-  # the compiled JavaScript output -- the one thing 'omni doctor' can
+  # the compiled JavaScript output -- the one thing 'rai doctor' can
   # usefully check with its generic "try this executable on PATH" probe.
   # The TypeScript compiler itself is deliberately NOT listed here: this
   # adapter resolves it with its own multi-step fallback logic (direct
   # `tsc`, then an on-demand, no-shell-safe `npx`-equivalent -- see
   # ADR 0013), which a simple PATH check cannot replicate. Declaring a bare
-  # "tsc" requirement here would make 'omni doctor' report a false
+  # "tsc" requirement here would make 'rai doctor' report a false
   # "MISSING" on any machine without a *global* tsc install, even though a
   # real build would still succeed via the fallback. The real, honest
   # signal is the build/validate-time result itself.

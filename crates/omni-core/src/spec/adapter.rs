@@ -10,7 +10,7 @@ pub struct AdapterManifest {
     pub protocol: String,
     pub capabilities: AdapterCapabilities,
     /// Optional dev-server-serving capability: how to run this adapter's
-    /// build *output* as a long-running process for `omni dev` (distinct
+    /// build *output* as a long-running process for `rai dev` (distinct
     /// from `compile`, which is bounded and run-to-completion). Absent for
     /// adapters that don't support live dev serving (e.g. `web-static`,
     /// whose "dev serving" is just the CLI's own static file server).
@@ -20,7 +20,7 @@ pub struct AdapterManifest {
 
 /// Declares how an out-of-process adapter's packaged build output can be
 /// started as a long-running dev server. The entry script and config file
-/// are discovered at `omni dev` time from the target's actual build
+/// are discovered at `rai dev` time from the target's actual build
 /// artifacts (see `docs/adapter-protocol.md`'s "runnable-package
 /// convention"); this struct only covers the parts that are the same for
 /// every build of this adapter.
