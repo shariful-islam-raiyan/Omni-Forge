@@ -272,10 +272,39 @@ function resolveTsc() {
   // spawn a `.cmd`/`.bat` file without `shell: true` (hardened behavior,
   // following a real command-injection advisory) -- and this project does
   // not use `shell: true` anywhere, by design (see docs/security-model.md).
-  // The no-shell-safe equivalent: invoke npm's own bundled `npx-cli.js`
-  // (a plain JavaScript file, shipped alongside `node.exe` in every
-  // standard Windows Node.js install) directly with `node` -- exactly the
-  // same mechanism this adapter script itself already is.
+  //
+  // First choice: a globally-installed `typescript` package's own
+  // `bin/tsc` is a plain `#!/usr/bin/env node` JavaScript file (not a
+  // `.cmd` shim) -- invoking it directly via `node <path-to-tsc>` needs
+  // no shell at all. npm's global install root on Windows is not always
+  // next to `node.exe` (verified directly: on this project's own
+  // development machine, `npm root -g` resolves to
+  // `%APPDATA%\npm\node_modules`, not `<node.exe dir>\node_modules`,
+  // even though that is where npm's *own* bundled code lives) -- so this
+  // tries both well-known locations rather than assuming one.
+  const globalTsCandidates = [
+    path.join(path.dirname(process.execPath), "node_modules", "typescript", "bin", "tsc"),
+  ];
+  if (process.env.APPDATA) {
+    globalTsCandidates.push(path.join(process.env.APPDATA, "npm", "node_modules", "typescript", "bin", "tsc"));
+  }
+  for (const candidate of globalTsCandidates) {
+    if (fs.existsSync(candidate)) {
+      const probe = cp.spawnSync(process.execPath, [candidate, "--version"], { encoding: "utf8", timeout: 10000 });
+      if (!probe.error && probe.status === 0) {
+        return { cmd: process.execPath, baseArgs: [candidate] };
+      }
+    }
+  }
+
+  // Fallback: invoke npm's own bundled `npx-cli.js` (a plain JavaScript
+  // file, shipped alongside `node.exe` in every standard Windows Node.js
+  // install) directly with `node` -- exactly the same mechanism this
+  // adapter script itself already is. Slower (may fetch over the
+  // network) and, in CI, was found to be a real source of flakiness --
+  // an incompletely-extracted npx-downloaded install intermittently
+  // missing its own lib/*.d.ts files -- which is exactly why the global
+  // install above is tried first whenever it's actually present.
   const npxCliJs = path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npx-cli.js");
   if (!fs.existsSync(npxCliJs)) {
     return null;

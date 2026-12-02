@@ -27,6 +27,7 @@ rule (machine-readable output stays on one dedicated channel) even though
 this server does not itself speak the OmniForge adapter protocol.
 """
 import json
+import socketserver
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -43,6 +44,26 @@ def run_once(config):
     count = int(config.get("count", 1))
     for i in range(count):
         print(f"[{i + 1}/{count}] {greeting}")
+
+
+class ReadyFastHTTPServer(ThreadingHTTPServer):
+    """`HTTPServer.server_bind()` calls `socket.getfqdn(host)` to set
+    `self.server_name` -- a real reverse-DNS lookup, not just a string
+    operation. On a loopback bind this is always unnecessary, and on at
+    least one real environment (GitHub Actions' macOS runners, confirmed
+    by this project's own CI run logs) it is slow enough to blow straight
+    through `rai dev`'s dev-server-readiness timeout: the "LISTENING
+    <port>" line below is only printed *after* this constructor returns,
+    so a slow/hanging reverse-DNS lookup here looks indistinguishable
+    from the server never starting at all. Skipping straight to
+    `TCPServer.server_bind` and using the literal bind address as
+    `server_name` avoids the lookup entirely -- correct for a loopback
+    dev server, which never needs a real FQDN."""
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name = self.server_address[0]
+        self.server_port = self.server_address[1]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -120,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(config, port):
     Handler.config = config
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ReadyFastHTTPServer(("127.0.0.1", port), Handler)
     bound_port = server.server_address[1]
     print(f"LISTENING {bound_port}", flush=True)
     try:

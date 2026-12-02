@@ -45,6 +45,49 @@ previously invisible behind whichever OS happened to fail first:
   one OS will keep silently hiding the other two's actual results, the
   same way it hid these three bugs for dozens of commits.
 
+**Follow-up, after actually observing the next real (fail-fast-disabled)
+run**: the first attempt above did not fully fix either remaining OS,
+and the real logs from *that* run revealed the actual root causes were
+different from (and more specific than) the initial diagnosis:
+
+- **Windows: `npm install -g typescript` didn't help, because
+  `typescript-backend`'s Windows code path never looked at a global
+  install.** `resolveTsc()` on Windows unconditionally went straight to
+  the slower `npx --package typescript -- tsc` fallback — a direct
+  global `tsc` was never tried there in the first place (both are
+  `.cmd` shims Node refuses to spawn without `shell: true`, so the
+  original code treated them as equally unusable). Real fix: a globally
+  installed `typescript` package's own `bin/tsc` is a plain
+  `#!/usr/bin/env node` JavaScript file, not a `.cmd` shim — invoking it
+  directly via `node <path-to-tsc>` needs no shell at all. Added exactly
+  that as the first choice in `resolveTsc()` (checking both
+  `<node.exe dir>/node_modules/typescript/bin/tsc` and
+  `%APPDATA%\npm\node_modules\typescript\bin\tsc`, since those were
+  confirmed by direct, real testing on this project's own Windows
+  machine to differ depending on the Node distribution), falling back to
+  the `npx` indirection only when neither is present. Verified locally
+  both with and without a global `typescript` install present.
+- **macOS: the dev-server genuinely never became ready — not a
+  timeout-tuning problem at all.** Every backend dev-server test failed
+  identically with zero readiness signal ever received, consistently
+  taking the *entire* configured timeout (confirmed at both 10s and
+  20s) — not a slow-but-eventually-ready pattern, which is what CPU
+  contention would look like. The real cause: Python's stdlib
+  `http.server.HTTPServer.server_bind()` calls `socket.getfqdn(host)` to
+  set `server_name` — a genuine reverse-DNS lookup, not a string
+  operation — and this runs *before* `examples/hello-fullstack`'s
+  service script ever prints its `"LISTENING <port>"` line, so a
+  slow/hanging reverse-DNS lookup (a known class of issue on some CI
+  DNS resolvers, and consistent with every other piece of evidence here)
+  is indistinguishable from the server never starting at all. Fixed by
+  overriding `server_bind()` in a small `ReadyFastHTTPServer` subclass
+  to skip the FQDN lookup entirely and use the literal bind address as
+  `server_name` — correct and sufficient for a loopback dev server,
+  which never needs a real FQDN. The `ready_timeout_ms` bump to `20000`
+  from the first attempt is kept regardless, as a reasonable general
+  tolerance improvement, but it was not and could not have been the
+  actual fix for this one.
+
 ## 0.2.0 — CLI renamed to `rai`, real `rai test`, CI cache-poisoning fix, creator branding
 
 - **The primary CLI executable is now `rai`**, not `omni`. The framework
