@@ -241,6 +241,34 @@ function mergeInputs(iface, entryInputs, componentName) {
   return { merged, diagnostics };
 }
 
+/** A real functional check, not just "does the process launch." `tsc
+ * --version` only proves the entry script runs -- it loads none of the
+ * standard-library `.d.ts` files `runTsc()`'s real invocation needs. An
+ * environment can pass a `--version` probe while being unable to
+ * compile anything at all (observed for real: a GitHub Actions
+ * `windows-latest` runner's `npm install -g typescript` produced an
+ * install that launched fine but failed every real compile with
+ * "Cannot find global type 'Object'" -- not a hypothetical edge case).
+ * This writes one trivial `.ts` file and runs the exact same `--lib`
+ * flags `runTsc()` uses, so a broken standard-library install is
+ * rejected here instead of being trusted and failing later, confusingly,
+ * on a user's real component. */
+function tscActuallyCompiles(execPath, baseArgs) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniforge-tsc-probe-"));
+  try {
+    const probeFile = path.join(dir, "probe.ts");
+    fs.writeFileSync(probeFile, "const x: Object = {};\nvoid x;\n");
+    const result = cp.spawnSync(
+      execPath,
+      [...baseArgs, probeFile, "--target", "ES2020", "--lib", "ES2020,DOM", "--noEmit"],
+      { encoding: "utf8", timeout: 15000 }
+    );
+    return !result.error && result.status === 0;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** Finds a usable TypeScript compiler invocation. Tries a direct `tsc` on
  * PATH first (works if a user ran `npm install -g typescript`, or has it
  * as a project dependency with `.bin` on PATH); falls back to
@@ -248,21 +276,22 @@ function mergeInputs(iface, entryInputs, componentName) {
  * than Node + npm installed (verified: this is NOT the same as plain
  * `npx tsc`, which resolves to an unrelated, differently-named npm
  * package -- `--package typescript -- tsc` names both the package and the
- * binary explicitly, unambiguously). Returns {cmd, baseArgs} or null. */
+ * binary explicitly, unambiguously). Every candidate is verified with
+ * `tscActuallyCompiles` before being trusted, not just probed with
+ * `--version`. Returns {cmd, baseArgs} or null. */
 function resolveTsc() {
   // Off Windows, a direct `tsc` (if globally installed) or a bare `npx`
   // both spawn cleanly without a shell -- no special-casing needed.
   if (process.platform !== "win32") {
-    const direct = cp.spawnSync("tsc", ["--version"], { encoding: "utf8", timeout: 10000 });
-    if (!direct.error && direct.status === 0) {
+    if (!cp.spawnSync("tsc", ["--version"], { encoding: "utf8", timeout: 10000 }).error && tscActuallyCompiles("tsc", [])) {
       return { cmd: "tsc", baseArgs: [] };
     }
-    const viaNpx = cp.spawnSync("npx", ["--yes", "--package", "typescript", "--", "tsc", "--version"], {
-      encoding: "utf8",
-      timeout: 60000,
-    });
-    if (!viaNpx.error && viaNpx.status === 0) {
-      return { cmd: "npx", baseArgs: ["--yes", "--package", "typescript", "--", "tsc"] };
+    const npxArgs = ["--yes", "--package", "typescript", "--", "tsc"];
+    if (
+      !cp.spawnSync("npx", [...npxArgs, "--version"], { encoding: "utf8", timeout: 60000 }).error &&
+      tscActuallyCompiles("npx", npxArgs)
+    ) {
+      return { cmd: "npx", baseArgs: npxArgs };
     }
     return null;
   }
@@ -292,11 +321,8 @@ function resolveTsc() {
     });
     if (!rootProbe.error && rootProbe.status === 0 && rootProbe.stdout) {
       const candidate = path.join(rootProbe.stdout.trim(), "typescript", "bin", "tsc");
-      if (fs.existsSync(candidate)) {
-        const probe = cp.spawnSync(process.execPath, [candidate, "--version"], { encoding: "utf8", timeout: 10000 });
-        if (!probe.error && probe.status === 0) {
-          return { cmd: process.execPath, baseArgs: [candidate] };
-        }
+      if (fs.existsSync(candidate) && tscActuallyCompiles(process.execPath, [candidate])) {
+        return { cmd: process.execPath, baseArgs: [candidate] };
       }
     }
   }
@@ -305,18 +331,20 @@ function resolveTsc() {
   // file, shipped alongside `node.exe` in every standard Windows Node.js
   // install) directly with `node` -- exactly the same mechanism this
   // adapter script itself already is. Slower (may fetch over the
-  // network) and, in CI, was found to be a real source of flakiness --
-  // an incompletely-extracted npx-downloaded install intermittently
-  // missing its own lib/*.d.ts files -- which is exactly why the global
-  // install above is tried first whenever it's actually present.
+  // network) than the global install above, but downloads a fresh copy
+  // rather than trusting whatever a possibly-broken global install left
+  // behind -- real, reproduced value: a corrupted global install on one
+  // GitHub Actions `windows-latest` run was correctly rejected by
+  // `tscActuallyCompiles` above, and this fallback is what actually
+  // produced a working compiler on that run.
   const npxCliJs = path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npx-cli.js");
   if (!fs.existsSync(npxCliJs)) {
     return null;
   }
-  const probeArgs = [npxCliJs, "--yes", "--package", "typescript", "--", "tsc", "--version"];
-  const probe = cp.spawnSync(process.execPath, probeArgs, { encoding: "utf8", timeout: 60000 });
-  if (!probe.error && probe.status === 0) {
-    return { cmd: process.execPath, baseArgs: [npxCliJs, "--yes", "--package", "typescript", "--", "tsc"] };
+  const npxArgs = [npxCliJs, "--yes", "--package", "typescript", "--", "tsc"];
+  const probe = cp.spawnSync(process.execPath, [...npxArgs, "--version"], { encoding: "utf8", timeout: 60000 });
+  if (!probe.error && probe.status === 0 && tscActuallyCompiles(process.execPath, npxArgs)) {
+    return { cmd: process.execPath, baseArgs: npxArgs };
   }
   return null;
 }

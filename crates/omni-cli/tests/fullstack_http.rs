@@ -220,7 +220,7 @@ fn a_response_violating_the_contract_is_detected() {
     let contract = load_contract(dir.path());
 
     const WRONG_SHAPE_FIXTURE: &str = r#"
-import json, sys
+import json, socketserver, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 args = sys.argv[1:]
@@ -242,7 +242,19 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+class ReadyFastHTTPServer(ThreadingHTTPServer):
+    # See examples/hello-fullstack/lib/components/svc.api/service.py's
+    # identical override for why: HTTPServer.server_bind() otherwise
+    # calls socket.getfqdn(), a real reverse-DNS lookup slow/hanging
+    # enough on at least one real CI environment to blow through the
+    # readiness timeout below before "LISTENING" is ever printed.
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name = self.server_address[0]
+        self.server_port = self.server_address[1]
+
+
+server = ReadyFastHTTPServer(("127.0.0.1", port), Handler)
 print(f"LISTENING {port}", flush=True)
 server.serve_forever()
 "#;
