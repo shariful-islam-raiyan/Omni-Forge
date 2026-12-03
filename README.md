@@ -41,7 +41,7 @@ protocol.
 - [Node.js backend walkthrough](#nodejs-backend-walkthrough)
 - [Full-stack walkthrough: web + Python backend](#full-stack-walkthrough-web--python-backend)
 - [Android walkthrough: a real, built APK](#android-walkthrough-a-real-built-apk)
-- [Game development: a real 3D open-world Android vertical slice](#game-development-a-real-3d-open-world-android-vertical-slice)
+- [Game development: a real, multi-engine game-development ecosystem](#game-development-a-real-multi-engine-game-development-ecosystem)
 - [Adapter architecture and extension guide](#adapter-architecture-and-extension-guide)
 - [Components and the API contract format](#components-and-the-api-contract-format)
 - [Building, developing, testing, and cleaning](#building-developing-testing-and-cleaning)
@@ -235,7 +235,11 @@ resource this project doesn't have yet.
 | Game project schema + `GameEngineAdapter` contract (`rai game *`) | Implemented | `specs/game-project.schema.json`, `crates/omni-game-api`; see [docs/game-development/overview.md](docs/game-development/overview.md) |
 | `godot` game-engine adapter | Implemented; engine-invocation **verification Blocked** | Real toolchain discovery, structural validation, and artifact verification all tested now; real Godot CLI invocation untested — Godot is not installed on this development machine. See [ADR 0020](docs/decisions/0020-game-engine-selection.md) |
 | `unreal` game-engine adapter | Implemented (detection/`.uproject` validation only); every build-affecting operation **Blocked** | No Unreal Engine installation in this environment — see ADR 0020 |
+| `bevy` game-engine adapter | **Implemented and verified end to end** | Real `cargo check`/`build`/`test` invocation; a real Windows `.exe` was built and launched this session with zero new installs (Bevy is a Rust crate) — see `examples/bevy-2d-platformer`/`examples/bevy-3d-thirdperson` |
+| `unity` game-engine adapter | Implemented (detection/module/license-aware only); every build-affecting operation **Blocked** | Unity 6000.5.7f1 is genuinely installed on this machine but has no activated license and no Android module — real filesystem checks, never attempts an unlicensed batchmode build |
 | `examples/open-world-android` (original GTA-inspired vertical slice) | Implemented; **run-verification Blocked** | Real Godot project files (world, player, vehicle, NPCs, mission, mobile HUD, save/load) that have not been opened/run in a real Godot editor this session |
+| `examples/bevy-2d-platformer`, `examples/bevy-3d-thirdperson` | **Implemented, built, and launched** | Two real Bevy starters, both genuinely compiled and run this session — see their own READMEs for exact evidence |
+| `docs/game-types/` (20 genre guides) + `docs/game-systems/` (20 system guides) | Implemented | Each honest about implemented vs. planned per genre/system; see [docs/game-development/README.md](docs/game-development/README.md) |
 
 The full, continuously-updated, item-by-item table (every row backed by a
 file and a test) is [docs/roadmap.md](docs/roadmap.md) — treat this
@@ -263,6 +267,8 @@ see [docs/game-development/overview.md](docs/game-development/overview.md)):
 |---|---|---|---|
 | Godot | `godot` | **Implemented**; engine-invocation verification **Blocked** (Godot not installed here) | Structural validation and artifact inspection work now; a real Android/Windows export requires a real local Godot install, which this development machine doesn't have |
 | Unreal | `unreal` | **Implemented** (detection/`.uproject` validation only) | Every build-affecting operation reports BLOCKED — no Unreal installation in this environment |
+| Bevy | `bevy` | **Implemented and verified end to end** | A real Windows `.exe`, genuinely built (`cargo build`) and launched this session, with zero new installs — see `examples/bevy-2d-platformer`/`examples/bevy-3d-thirdperson` |
+| Unity | `unity` | **Implemented** (detection/module/license-aware only) | Unity 6000.5.7f1 is genuinely installed but unlicensed with no Android module; every build-affecting operation reports BLOCKED from real filesystem evidence, never attempting an unlicensed batchmode build |
 
 OmniForge's vocabulary is intentionally broader than its current adapter
 set — see [Explicitly unsupported / planned](#explicitly-unsupported--planned).
@@ -662,23 +668,29 @@ reports exactly what's missing if the build can't run. See
 exactly what's verified vs. not (no emulator/device install, no release
 signing, no `.aab`).
 
-## Game development: a real 3D open-world Android vertical slice
+## Game development: a real, multi-engine game-development ecosystem
 
 OmniForge orchestrates real game engines — **it is not a replacement
-for Unreal Engine or Godot**, and does not render, simulate physics, or
-play audio itself. Godot was selected for the first verified vertical
-slice after an evidence-based comparison against Unreal (see
-[`docs/decisions/0020-game-engine-selection.md`](docs/decisions/0020-game-engine-selection.md));
-Unreal gets a real but detection/design-only adapter since installing
-it requires an Epic account and a 30–100GB download this development
-environment can't provide.
+for Godot, Unreal, Unity, or Bevy**, and does not render, simulate
+physics, or play audio itself. Four engine adapters exist today, each
+honestly scoped to what's actually verifiable:
+
+| Engine | Status |
+|---|---|
+| **Bevy** | **Real, verified end to end** — `examples/bevy-2d-platformer` and `examples/bevy-3d-thirdperson` were genuinely built (`cargo build`) and launched this session, with zero new installs (Bevy is a Rust crate) |
+| **Godot** | Real adapter, engine execution Blocked — not installed on this development machine |
+| **Unity** | Detected (6000.5.7f1 found via Unity Hub) but Blocked — no activated license, no Android module |
+| **Unreal** | Detection/`.uproject`-validation only — needs an Epic account + 30–100GB |
 
 ```sh
-cd examples/open-world-android
-rai game validate        # schema + structural validation, no engine needed
-rai game doctor          # checks whether a real local Godot install is found
-rai game engines         # lists both engine adapters' capabilities
-rai game build android   # real export attempt (needs Godot + export templates)
+cd examples/bevy-2d-platformer    # the one that's genuinely verified today
+rai game validate
+rai game build windows             # real cargo build + real artifact verification
+./dist/game/windows/bevy-2d-platformer-debug.exe
+
+cd ../open-world-android           # the GTA-inspired flagship (Godot, Blocked)
+rai game validate
+rai game engines                   # lists every compiled-in engine's real detection status
 ```
 
 `examples/open-world-android` is an original, GTA-inspired (not GTA —
@@ -688,12 +700,14 @@ with real wheel physics, a few NPCs, one "package run" mission, and a
 procedurally-built mobile touch HUD, using zero external/downloaded
 assets by design. **Godot is not installed on this project's own
 development machine**, so the real engine has never opened or run this
-content in this session — its own README states exactly what's
-verified (the schema/CLI layer) versus not (anything requiring the real
-binary). See [docs/game-development/overview.md](docs/game-development/overview.md)
-for the full picture, including the `GameEngineAdapter` contract,
-Android export requirements, open-world architecture, mobile
-performance profiles, the asset pipeline, and troubleshooting.
+content — see [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+for the exact, current, itemized verification status of every piece.
+
+Full documentation: [docs/game-development/README.md](docs/game-development/README.md)
+(start here), [docs/game-types/](docs/game-types/) (20 genre guides,
+including the deep [GTA-style open-world guide](docs/game-types/gta-style-open-world.md)),
+and [docs/game-systems/](docs/game-systems/) (20 reusable-system
+guides, each honest about implemented vs. planned).
 
 ## Adapter architecture and extension guide
 

@@ -155,22 +155,31 @@ resource (a toolchain, a sandboxing design) this milestone didn't produce.
 | Any of the above, for Android | Planned | `android-gradle` exists (a real adapter), but its generated app has no capability surface beyond one `TextView`'s text — no permissions, device APIs, or native plugin mechanism modeled yet |
 | Any of the above, for other native targets (iOS/desktop) | Blocked | No native-target adapter exists yet to define a capability surface for |
 
-## Game development (`rai game *`, `crates/omni-game-api`/`omni-godot-adapter`/`omni-unreal-adapter`)
+## Game development (`rai game *`, `crates/omni-game-api`/`omni-{godot,unreal,bevy,unity}-adapter`)
 
-See [docs/game-development/overview.md](game-development/overview.md) and
-[ADR 0020](decisions/0020-game-engine-selection.md) for the full picture.
+See [docs/game-development/README.md](game-development/README.md) (start
+there) and [ADR 0020](decisions/0020-game-engine-selection.md) for the
+full picture. [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+at the repository root is the authoritative, continuously-updated
+item-by-item matrix — this table is a summary.
 
 | Item | Status | Notes |
 |---|---|---|
-| Game project spec v1 (`game.yaml`) | Implemented | `specs/game-project.schema.json`; core-validated like `android-app.schema.json`; `omni.yaml` gained an additive, optional `game.entry` field (`crates/omni-core/src/spec/project.rs::GameConfig`) — not a second, disconnected manifest |
-| `GameEngineAdapter` contract (`crates/omni-game-api`) | Implemented | Standalone trait (deliberately not `omni_adapter_api::Adapter` — a game project isn't decomposed into OmniForge components); explicit `GameEngineCapabilities`/`OperationOutcome` so "unsupported", "supported but blocked", and "ran and succeeded/failed" are never conflated |
+| Game project spec v1 (`game.yaml`) | Implemented | `specs/game-project.schema.json`; core-validated like `android-app.schema.json`; `omni.yaml` gained an additive, optional `game.entry` field (`crates/omni-core/src/spec/project.rs::GameConfig`) — not a second, disconnected manifest; engine enum now includes `godot`/`unreal`/`bevy`/`unity` |
+| `GameEngineAdapter` contract (`crates/omni-game-api`) | Implemented | Standalone trait (deliberately not `omni_adapter_api::Adapter` — a game project isn't decomposed into OmniForge components); explicit `GameEngineCapabilities`/`OperationOutcome` so "unsupported", "supported but blocked", and "ran and succeeded/failed" are never conflated; shared APK/EXE artifact verification lives in `omni_game_api::artifact` |
 | `godot` adapter: engine detection, structural validation, artifact inspection | Implemented, verified | `crates/omni-godot-adapter`; unit-tested against fake paths/zip/PE files, and against the real `examples/open-world-android` project via `rai game validate` |
-| `godot` adapter: real engine invocation (import/headless-validate/export) | Implemented, verification Blocked | Godot is not installed on this development machine; real `run_tool` calls to documented Godot CLI flags, untested against the real binary |
+| `godot` adapter: real engine invocation (import/headless-validate/export) | Implemented, verification Blocked | Godot is not installed on this development machine (asked again this session, declined again); real `run_tool` calls to documented Godot CLI flags, untested against the real binary |
 | `unreal` adapter: installation/`.uproject`/UAT discovery | Implemented, verified | `crates/omni-unreal-adapter`; needs no engine binary |
-| `unreal` adapter: any build-affecting operation | Blocked | No Unreal Engine installation in this environment (requires an Epic account + 30-100GB, declined for this session) |
-| `rai game init/validate/engines/doctor/dev/build/export/test` | Implemented, verified | `crates/omni-cli/src/commands/game.rs`; 9 CLI integration tests (`crates/omni-cli/tests/game_command.rs`), including one tying the real `examples/open-world-android` project to the suite |
+| `unreal` adapter: any build-affecting operation | Blocked | No Unreal Engine installation in this environment (requires an Epic account + 30-100GB, declined again this session) |
+| `bevy` adapter: everything (detection, validation, headless-validate=`cargo check`, test=`cargo test`, export_windows=`cargo build`, artifact inspection) | **Implemented and verified end to end** | `crates/omni-bevy-adapter`; the only engine with zero new-install cost (a Rust crate, not a separate binary) — real `cargo build` succeeded (5m45s cold-cache for the first project, 33s for a second sharing the same dependency cache), producing real `.exe`s that were actually launched via `Start-Process` and observed running |
+| `bevy` adapter: `export_android` | Blocked | Needs `cargo-apk`/`cargo-ndk` + the Android NDK, not installed this session |
+| `unity` adapter: detection, version (from Hub's real install-directory naming), installed-module inventory, license-file detection | Implemented, verified | `crates/omni-unity-adapter`; found the real Unity 6000.5.7f1 install on this machine in a passing test — a genuinely new environment finding this session |
+| `unity` adapter: any build-affecting operation | Blocked | No activated Unity ID license and no Android Build Support module; deliberately never attempts an unlicensed batchmode build (risk of hanging rather than failing cleanly) |
+| `rai game init/validate/engines/doctor/dev/build/export/test/info/assets/templates` | Implemented, verified | `crates/omni-cli/src/commands/game.rs`; 15 CLI integration tests (`crates/omni-cli/tests/game_command.rs`) |
 | `examples/open-world-android` (original GTA-inspired vertical slice) | Implemented, run-verification Blocked | Real Godot project files: procedural city district with sector-based visibility culling, third-person player, one drivable `VehicleBody3D`, 6 waypoint NPCs, one mission with checkpoints/timer, a procedural mobile touch HUD, JSON save/load. Uses zero external assets by design (see `game/assets/LICENSES.md`) — never opened in a real Godot editor this session |
-| Real Android export (APK produced, installed, and launched) | Not started | Needs a real local Godot install first |
-| Performance measurement on real hardware | Not started | No build exists yet to measure |
+| `examples/bevy-2d-platformer`, `examples/bevy-3d-thirdperson` | **Implemented, built, and launched** | Two real Bevy starters; see their own READMEs for exact evidence |
+| `docs/game-types/` (20 genre guides) + `docs/game-systems/` (20 system guides) + 9 master `docs/game-development/*.md` files | Implemented | See `docs/game-development/README.md` |
+| Real Android export (APK produced, installed, and launched) | Not started | Needs a real local Godot (or licensed Unity, or Bevy+NDK) install first |
+| Performance measurement on real hardware | Not started | No Android build exists yet to measure; desktop Bevy builds exist but have not been profiled either |
 | Godot CI job | Investigated, not added | Feasible without a huge blind download (Godot's release zips are small enough); not implemented this milestone — see `docs/game-development/android-export.md`'s CI section |
 | Unreal CI job | Blocked | Needs a licensed, authenticated Epic installation; not feasible as shared CI infrastructure |
