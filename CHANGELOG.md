@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — `cargo audit` found a real new finding: a yanked transitive dependency
+
+A fresh `cargo audit` run (part of this session's own final verification
+pass, independent of CI) found `pin-project-lite 0.2.17` — a transitive
+dependency via `futures-util` — had been yanked from crates.io since the
+version in the committed `Cargo.lock` was first resolved. Fixed with
+`cargo update -p pin-project-lite` (0.2.17 → 0.2.19); re-ran the full
+workspace build and test suite afterward (231 tests, 0 failures) to
+confirm nothing broke. The two long-standing unmaintained-crate warnings
+(`chrono`, `unsafe-libyaml`, both with no fixed upgrade available) are
+unchanged and remain a tracked, accepted risk — see `docs/security-model.md`.
+
 ## Unreleased — A release workflow exists; no release has been tagged or published
 
 Added `.github/workflows/release.yml`: on a `v*.*.*` tag push, builds
