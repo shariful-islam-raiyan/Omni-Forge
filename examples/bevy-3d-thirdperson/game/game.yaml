@@ -1,0 +1,26 @@
+schema: omniforge.dev/game-project/v1
+
+metadata:
+  name: bevy-3d-thirdperson
+  description: >-
+    A minimal, original 3D third-person movement demo: one capsule
+    walks on a ground plane with a trailing follow camera. A real,
+    buildable Bevy starter -- see this example's own README for
+    exactly what has (and hasn't) been run-verified.
+
+engine:
+  name: bevy
+  version: "0.14"
+
+game_type: 3d
+target_platforms: [windows]
+main_scene: src/main.rs
+
+rendering:
+  profile: low
+  renderer: forward_plus
+
+performance_targets:
+  profile: low
+  target_fps: 60
+  device_class: desktop

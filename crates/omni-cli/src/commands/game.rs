@@ -631,6 +631,13 @@ const TEMPLATES: &[TemplateInfo] = &[
         path: "examples/bevy-2d-platformer",
         verified: "Built successfully with a real 'cargo build' this session (see its own README)",
     },
+    TemplateInfo {
+        id: "bevy-3d-thirdperson",
+        engine: "bevy",
+        genre: "3d-third-person",
+        path: "examples/bevy-3d-thirdperson",
+        verified: "Built successfully with a real 'cargo build' this session (see its own README)",
+    },
 ];
 
 /// Lists the real starter templates shipped in this repository's own

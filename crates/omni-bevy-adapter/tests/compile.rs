@@ -41,6 +41,27 @@ fn validates_the_real_example_project_structurally() {
     assert!(!diags.has_errors(), "{diags:?}");
 }
 
+/// A second real starter (`examples/bevy-3d-thirdperson`) -- also
+/// built and launched for real this session (see its own README),
+/// via a direct `cargo build` rather than this gated test, to avoid
+/// paying two multi-minute builds in the same session. Only its cheap
+/// structural validation runs unconditionally here.
+#[test]
+fn validates_the_second_real_example_project_structurally() {
+    let project_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("examples/bevy-3d-thirdperson/game");
+    let manifest = omni_game_api::manifest::load(&project_dir.join("game.yaml"))
+        .expect("the shipped example's game.yaml must load and schema-validate");
+
+    let adapter = omni_bevy_adapter::BevyAdapter::new();
+    let diags = adapter.validate_project(&project_dir, &manifest);
+    assert!(!diags.has_errors(), "{diags:?}");
+}
+
 #[test]
 fn builds_a_real_windows_executable_end_to_end() {
     if std::env::var("OMNIFORGE_RUN_BEVY_E2E").is_err() {

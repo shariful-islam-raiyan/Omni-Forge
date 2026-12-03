@@ -214,16 +214,6 @@ fn game_assets_reports_real_file_count_and_size_for_the_example() {
 }
 
 #[test]
-fn game_templates_lists_both_shipped_starters() {
-    bin()
-        .args(["game", "templates"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("godot-open-world-android"))
-        .stdout(predicate::str::contains("bevy-2d-platformer"));
-}
-
-#[test]
 fn game_engines_lists_all_four_compiled_in_engines() {
     bin()
         .args(["game", "engines"])
@@ -250,4 +240,25 @@ fn bevy_example_validates_and_reports_doctor_ok() {
         .assert()
         .success()
         .stdout(predicate::str::contains("installation: OK"));
+}
+
+#[test]
+fn bevy_3d_thirdperson_example_validates() {
+    bin()
+        .current_dir(workspace_root().join("examples/bevy-3d-thirdperson"))
+        .args(["game", "validate"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("OK"));
+}
+
+#[test]
+fn game_templates_lists_all_three_shipped_starters() {
+    bin()
+        .args(["game", "templates"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("godot-open-world-android"))
+        .stdout(predicate::str::contains("bevy-2d-platformer"))
+        .stdout(predicate::str::contains("bevy-3d-thirdperson"));
 }

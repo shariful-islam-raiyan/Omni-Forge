@@ -1,0 +1,9 @@
+[workspace]
+
+[package]
+name = "bevy-3d-thirdperson"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+bevy = "0.14"
