@@ -463,12 +463,15 @@ cargo run -p omni-cli -- create my-project
 
 ### Prebuilt binaries (GitHub Releases)
 
-**Not published yet.** `cargo install --git`/`--path` (above) is the
-verified, working installation path today. Prebuilt binaries via GitHub
-Releases are a reasonable future addition (tracked in
-[ROADMAP.md](ROADMAP.md)) once there's a tagged release to build them
-from — this README will be updated with exact commands if/when that
-exists, not before.
+**Not published yet — no tag has been pushed.** `cargo install --git`/
+`--path` (above) remains the verified, working installation path today.
+A release workflow (`.github/workflows/release.yml`) exists and builds +
+checksums `rai`/`omni` for Windows/Linux/macOS-Apple-Silicon on a
+`v*.*.*` tag push; its build/package/checksum steps were validated by
+running them by hand against a real release build, but the workflow
+itself has not yet run on GitHub's infrastructure and no release has
+been tagged. See [docs/installation.md](docs/installation.md) for the
+checksum-verification commands to use once one exists.
 
 ### Migrating from `omni`
 

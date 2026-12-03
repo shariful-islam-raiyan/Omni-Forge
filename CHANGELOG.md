@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased — A release workflow exists; no release has been tagged or published
+
+Added `.github/workflows/release.yml`: on a `v*.*.*` tag push, builds
+`rai`/`omni` in release mode for Windows (`x86_64-pc-windows-msvc`),
+Linux (`x86_64-unknown-linux-gnu`), and macOS Apple Silicon
+(`aarch64-apple-darwin`), packages each as a checksummed archive
+(`.zip` on Windows, `.tar.gz` elsewhere), and publishes them as GitHub
+Release assets with an aggregated `SHA256SUMS.txt`. A `workflow_dispatch`
+trigger builds and checksums everything without publishing, for testing
+the build logic without creating a real release.
+
+**What was actually verified**: the exact build (`cargo build --release`),
+packaging (archive + `LICENSE` + `README.md`), and checksum
+(`Get-FileHash`) commands the Windows job runs were executed by hand
+against a real release build on this project's own machine; the
+resulting archive was extracted and both `rai.exe --version` and
+`omni.exe --version` ran successfully from inside it, and the recorded
+checksum was confirmed to match a freshly recomputed one. Both
+workflow YAML files were parsed and confirmed syntactically valid.
+
+**What was not verified, stated plainly**: the workflow has not yet run
+on GitHub Actions' own infrastructure, no `v*.*.*` tag has been pushed,
+and no GitHub Release exists. The Linux and macOS packaging steps were
+not run locally (this is a Windows development machine) — only their
+logic was reviewed, not executed. Do not assume a release is ready to
+cut from this entry alone.
+
+## Unreleased — CI is genuinely green across all three OSes for the first time
+
+Confirmed by actually observing the live result (run `47063838416`,
+commit `07aad2f`), not assumed: every job — `fmt, clippy, test, build`
+on `ubuntu-latest`/`windows-latest`/`macos-latest`, `android-gradle`,
+`real-browser E2E`, and `cargo audit` — completed with `success`. This
+is the first fully clean run since `macos-latest` was added to the
+matrix; every prior run in that window had failed, masked behind
+`fail-fast` cancelling the other OSes before their real result was ever
+visible (see the CI-investigation entries below for the three real bugs
+that were actually hiding behind that).
+
 ## Unreleased — A real Win32 GUI surface for `windows-desktop` — no new adapter needed
 
 Investigated whether a real GUI desktop target (carried on the roadmap
