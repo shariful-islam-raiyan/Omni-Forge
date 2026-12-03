@@ -84,6 +84,63 @@ pub enum Command {
         #[command(subcommand)]
         action: SeoAction,
     },
+    /// Game-engine orchestration (Godot today; Unreal is detection/design
+    /// only -- see docs/game-development/overview.md).
+    Game {
+        #[command(subcommand)]
+        action: GameAction,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum GameAction {
+    /// Scaffold a minimal game project (game.yaml + a real minimal Godot
+    /// project) in the current rai project.
+    Init,
+    /// Schema- and structurally-validate the configured game project
+    /// (no engine binary required).
+    Validate {
+        #[arg(long)]
+        json: bool,
+    },
+    /// List every compiled-in game engine adapter, its declared
+    /// capabilities, and whether it's actually installed on this
+    /// machine.
+    Engines {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check whether this project's configured engine is actually
+    /// installed and usable.
+    Doctor,
+    /// Launch the real engine editor for this project.
+    Dev,
+    /// Validate, import assets, and export a real build for one
+    /// platform ("android" or "windows").
+    Build {
+        platform: String,
+        #[arg(long)]
+        release: bool,
+    },
+    /// Shortcut for 'rai game build android'.
+    Export {
+        #[command(subcommand)]
+        action: GameExportAction,
+    },
+    /// Run this game project's configured test command, if any.
+    Test,
+}
+
+#[derive(Subcommand)]
+pub enum GameExportAction {
+    Android {
+        #[arg(long)]
+        release: bool,
+    },
+    Windows {
+        #[arg(long)]
+        release: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -154,6 +211,25 @@ pub fn run() -> ExitCode {
         Command::Seo { action } => match action {
             SeoAction::Check { target, json } => commands::seo::check(&cwd, &target, json),
             SeoAction::Report { target, json } => commands::seo::report(&cwd, &target, json),
+        },
+        Command::Game { action } => match action {
+            GameAction::Init => commands::game::init(&cwd),
+            GameAction::Validate { json } => commands::game::validate(&cwd, json),
+            GameAction::Engines { json } => commands::game::engines(json),
+            GameAction::Doctor => commands::game::doctor(&cwd),
+            GameAction::Dev => commands::game::dev(&cwd),
+            GameAction::Build { platform, release } => {
+                commands::game::build(&cwd, &platform, release)
+            }
+            GameAction::Export { action } => match action {
+                GameExportAction::Android { release } => {
+                    commands::game::build(&cwd, "android", release)
+                }
+                GameExportAction::Windows { release } => {
+                    commands::game::build(&cwd, "windows", release)
+                }
+            },
+            GameAction::Test => commands::game::test(&cwd),
         },
     };
 

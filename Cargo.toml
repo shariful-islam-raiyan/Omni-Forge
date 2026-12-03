@@ -6,6 +6,9 @@ members = [
     "crates/omni-web-adapter",
     "crates/omni-android-adapter",
     "crates/omni-windows-adapter",
+    "crates/omni-game-api",
+    "crates/omni-godot-adapter",
+    "crates/omni-unreal-adapter",
     "crates/omni-cli",
 ]
 

@@ -1,0 +1,173 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://omniforge.dev/game-project/v1.schema.json",
+  "title": "OmniForge Game Project Manifest v1",
+  "description": "Consumed by a game-engine adapter (e.g. godot), referenced from one or more of a project's targets.<name>.entry fields -- the same target-platform's entry-file convention android-app.schema.json/webapp.schema.json already use, extended to cover a game that spans multiple target platforms from one engine project. Core-validated (same precedent as android-app.schema.json), unlike the backend target's adapter-owned entry file.",
+  "type": "object",
+  "required": ["schema", "metadata", "engine", "game_type", "target_platforms", "main_scene"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "omniforge.dev/game-project/v1" },
+
+    "metadata": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" }
+      }
+    },
+
+    "engine": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "enum": ["godot", "unreal"] },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+
+    "game_type": {
+      "type": "string",
+      "enum": ["2d", "3d", "open-world-3d"]
+    },
+
+    "target_platforms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["android", "windows", "linux", "macos"] }
+    },
+
+    "main_scene": { "type": "string", "minLength": 1 },
+
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "directory": { "type": "string", "minLength": 1 },
+        "license_manifest": { "type": "string", "minLength": 1 }
+      }
+    },
+
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "streaming": { "type": "string", "enum": ["none", "sector-based"] },
+        "sector_size_m": { "type": "number", "exclusiveMinimum": 0 },
+        "max_active_sectors": { "type": "integer", "minimum": 1 },
+        "npc_population_cap": { "type": "integer", "minimum": 0 },
+        "traffic_vehicle_cap": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "rendering": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": { "type": "string", "enum": ["low", "balanced", "high"] },
+        "shadow_quality": { "type": "string", "enum": ["off", "low", "medium", "high"] },
+        "draw_distance_m": { "type": "number", "exclusiveMinimum": 0 },
+        "renderer": { "type": "string", "enum": ["forward_plus", "mobile", "compatibility"] }
+      }
+    },
+
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "touch_controls": { "type": "boolean" },
+        "virtual_joystick": { "type": "boolean" },
+        "camera_look_drag": { "type": "boolean" }
+      }
+    },
+
+    "physics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "type": "string", "enum": ["godot-physics", "jolt"] },
+        "vehicle_physics": { "type": "boolean" }
+      }
+    },
+
+    "android": {
+      "type": "object",
+      "required": ["package", "app_label"],
+      "additionalProperties": false,
+      "properties": {
+        "package": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
+        "app_label": { "type": "string", "minLength": 1 },
+        "version_code": { "type": "integer", "minimum": 1 },
+        "version_name": { "type": "string", "minLength": 1 },
+        "orientation": { "type": "string", "enum": ["landscape", "portrait", "sensor_landscape"] },
+        "min_sdk": { "type": "integer", "minimum": 21 },
+        "target_sdk": { "type": "integer", "minimum": 21 },
+        "architectures": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "enum": ["arm64-v8a", "armeabi-v7a", "x86_64"] }
+        }
+      }
+    },
+
+    "windows": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "architectures": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "enum": ["x86_64"] }
+        }
+      }
+    },
+
+    "build_profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "debug": { "$ref": "#/definitions/build_profile" },
+        "release": { "$ref": "#/definitions/build_profile" }
+      }
+    },
+
+    "performance_targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": { "type": "string", "enum": ["low", "balanced", "high"] },
+        "target_fps": { "type": "integer", "exclusiveMinimum": 0 },
+        "device_class": { "type": "string", "minLength": 1 }
+      }
+    },
+
+    "test": {
+      "type": "object",
+      "required": ["command"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "cwd": { "type": "string" },
+        "timeout_secs": { "type": "integer", "exclusiveMinimum": 0 }
+      }
+    }
+  },
+
+  "definitions": {
+    "build_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signing": { "type": "string", "enum": ["none", "debug_keystore", "release_keystore"] }
+      }
+    }
+  }
+}

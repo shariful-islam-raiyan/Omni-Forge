@@ -111,6 +111,15 @@
           }
         }
       }
+    },
+    "game": {
+      "type": "object",
+      "required": ["entry"],
+      "additionalProperties": false,
+      "description": "Optional: points at a game-project entry file (schema omniforge.dev/game-project/v1, see specs/game-project.schema.json) for a project using 'rai game *' commands. Deliberately separate from 'targets:' -- a game engine project is not decomposed into OmniForge components, see crates/omni-game-api.",
+      "properties": {
+        "entry": { "type": "string", "minLength": 1 }
+      }
     }
   }
 }

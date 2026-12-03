@@ -28,6 +28,9 @@ omni-adapter-api = { path = "../omni-adapter-api" }
 omni-web-adapter = { path = "../omni-web-adapter" }
 omni-android-adapter = { path = "../omni-android-adapter" }
 omni-windows-adapter = { path = "../omni-windows-adapter" }
+omni-game-api = { path = "../omni-game-api" }
+omni-godot-adapter = { path = "../omni-godot-adapter" }
+omni-unreal-adapter = { path = "../omni-unreal-adapter" }
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

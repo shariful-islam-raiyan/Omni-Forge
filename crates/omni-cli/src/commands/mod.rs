@@ -6,6 +6,7 @@ pub mod clean;
 pub mod create;
 pub mod dev;
 pub mod doctor;
+pub mod game;
 pub mod package;
 pub mod seo;
 pub mod test;

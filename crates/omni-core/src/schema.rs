@@ -18,6 +18,7 @@ const TEST_REPORT_SCHEMA_SRC: &str = include_str!("../../../specs/test-report.sc
 const API_CONTRACT_SCHEMA_SRC: &str = include_str!("../../../specs/api-contract.schema.json");
 const ANDROID_APP_SCHEMA_SRC: &str = include_str!("../../../specs/android-app.schema.json");
 const WINDOWS_APP_SCHEMA_SRC: &str = include_str!("../../../specs/windows-app.schema.json");
+const GAME_PROJECT_SCHEMA_SRC: &str = include_str!("../../../specs/game-project.schema.json");
 
 pub enum SchemaKind {
     Project,
@@ -29,6 +30,7 @@ pub enum SchemaKind {
     ApiContract,
     AndroidApp,
     WindowsApp,
+    GameProject,
 }
 
 fn compiled(src: &'static str) -> &'static JSONSchema {
@@ -51,8 +53,11 @@ fn compiled(src: &'static str) -> &'static JSONSchema {
     static API_CONTRACT: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static ANDROID_APP: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static WINDOWS_APP: StdOnceLock<JSONSchema> = StdOnceLock::new();
+    static GAME_PROJECT: StdOnceLock<JSONSchema> = StdOnceLock::new();
 
-    if std::ptr::eq(src, PROJECT_SCHEMA_SRC) {
+    if std::ptr::eq(src, GAME_PROJECT_SCHEMA_SRC) {
+        compile_one(&GAME_PROJECT, src)
+    } else if std::ptr::eq(src, PROJECT_SCHEMA_SRC) {
         compile_one(&PROJECT, src)
     } else if std::ptr::eq(src, COMPONENT_SCHEMA_SRC) {
         compile_one(&COMPONENT, src)
@@ -85,6 +90,7 @@ impl SchemaKind {
             SchemaKind::ApiContract => API_CONTRACT_SCHEMA_SRC,
             SchemaKind::AndroidApp => ANDROID_APP_SCHEMA_SRC,
             SchemaKind::WindowsApp => WINDOWS_APP_SCHEMA_SRC,
+            SchemaKind::GameProject => GAME_PROJECT_SCHEMA_SRC,
         }
     }
 
@@ -99,6 +105,7 @@ impl SchemaKind {
             SchemaKind::ApiContract => "E-SCHEMA-API-CONTRACT",
             SchemaKind::AndroidApp => "E-SCHEMA-ANDROID-APP",
             SchemaKind::WindowsApp => "E-SCHEMA-WINDOWS-APP",
+            SchemaKind::GameProject => "E-SCHEMA-GAME-PROJECT",
         }
     }
 }
@@ -288,6 +295,46 @@ mod tests {
         });
         let diags = validate(SchemaKind::AndroidApp, &value, "android/app.yaml");
         assert!(!diags.is_empty());
+    }
+
+    #[test]
+    fn accepts_minimal_game_project_manifest() {
+        let value = json!({
+            "schema": "omniforge.dev/game-project/v1",
+            "metadata": {"name": "open-world-android"},
+            "engine": {"name": "godot", "version": "4.7"},
+            "game_type": "open-world-3d",
+            "target_platforms": ["android"],
+            "main_scene": "world/city_district.tscn"
+        });
+        let diags = validate(SchemaKind::GameProject, &value, "game.yaml");
+        assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    #[test]
+    fn rejects_game_project_manifest_with_unknown_engine() {
+        let value = json!({
+            "schema": "omniforge.dev/game-project/v1",
+            "metadata": {"name": "open-world-android"},
+            "engine": {"name": "cryengine", "version": "1.0"},
+            "game_type": "open-world-3d",
+            "target_platforms": ["android"],
+            "main_scene": "world/city_district.tscn"
+        });
+        let diags = validate(SchemaKind::GameProject, &value, "game.yaml");
+        assert!(!diags.is_empty());
+    }
+
+    #[test]
+    fn accepts_project_with_a_game_block() {
+        let value = json!({
+            "schema": "omniforge.dev/project/v1",
+            "project": {"name": "hello-game", "version": "0.1.0"},
+            "targets": {"web": {"enabled": false}},
+            "game": {"entry": "game/game.yaml"}
+        });
+        let diags = validate(SchemaKind::Project, &value, "omni.yaml");
+        assert!(diags.is_empty(), "{diags:?}");
     }
 
     #[test]

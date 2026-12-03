@@ -16,6 +16,18 @@ pub struct ProjectFile {
     pub security: SecurityConfig,
     #[serde(default)]
     pub test: TestConfig,
+    /// Optional: points `rai game *` commands at a game-project entry
+    /// file (`omniforge.dev/game-project/v1`, see
+    /// `specs/game-project.schema.json`). Deliberately separate from
+    /// `targets:` -- a game engine project is not decomposed into
+    /// OmniForge components; see `crates/omni-game-api`.
+    #[serde(default)]
+    pub game: Option<GameConfig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameConfig {
+    pub entry: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

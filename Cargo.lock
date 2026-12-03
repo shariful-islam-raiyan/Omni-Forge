@@ -922,6 +922,9 @@ dependencies = [
  "omni-adapter-api",
  "omni-android-adapter",
  "omni-core",
+ "omni-game-api",
+ "omni-godot-adapter",
+ "omni-unreal-adapter",
  "omni-web-adapter",
  "omni-windows-adapter",
  "predicates",
@@ -946,6 +949,40 @@ dependencies = [
  "tempfile",
  "thiserror",
  "walkdir",
+]
+
+[[package]]
+name = "omni-game-api"
+version = "0.2.0"
+dependencies = [
+ "omni-adapter-api",
+ "omni-core",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+]
+
+[[package]]
+name = "omni-godot-adapter"
+version = "0.2.0"
+dependencies = [
+ "omni-adapter-api",
+ "omni-core",
+ "omni-game-api",
+ "serde_json",
+ "tempfile",
+ "zip",
+]
+
+[[package]]
+name = "omni-unreal-adapter"
+version = "0.2.0"
+dependencies = [
+ "omni-core",
+ "omni-game-api",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
