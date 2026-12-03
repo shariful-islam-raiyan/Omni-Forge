@@ -158,6 +158,21 @@ else
   echo "    skipped: 'rai doctor' reports the android-gradle toolchain is not available on this machine"
 fi
 
+echo "==> validating examples/open-world-android (Godot game project; export requires a real local Godot install, skipped otherwise)"
+(
+  cd examples/open-world-android
+  cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- game validate
+)
+if cargo run -q -p omni-cli --manifest-path Cargo.toml -- game engines 2>&1 | grep -A1 "^godot:" | grep -q "installation: FOUND"; then
+  (
+    cd examples/open-world-android
+    cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- game build android
+    test -f dist/game/android/build-report.json
+  )
+else
+  echo "    skipped real export: 'rai game engines' reports no local Godot install"
+fi
+
 echo "==> building examples/component-contracts-demo (component outputs + events, ADR 0018)"
 (
   cd examples/component-contracts-demo

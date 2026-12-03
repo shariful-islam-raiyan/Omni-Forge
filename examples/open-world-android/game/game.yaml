@@ -1,0 +1,68 @@
+schema: omniforge.dev/game-project/v1
+
+metadata:
+  name: open-world-android
+  description: >-
+    An original, small open-world action vertical slice (not GTA --
+    no copyrighted characters, maps, missions, or assets): a third-
+    person player, one drivable vehicle, a few pedestrians, and one
+    "package run" mission in a small procedural city district.
+
+engine:
+  name: godot
+  version: "4.7"
+
+game_type: open-world-3d
+target_platforms: [android]
+main_scene: world/city_district.tscn
+
+assets:
+  directory: assets
+  license_manifest: assets/LICENSES.md
+
+world:
+  streaming: sector-based
+  sector_size_m: 20
+  max_active_sectors: 9
+  npc_population_cap: 6
+  traffic_vehicle_cap: 1
+
+rendering:
+  profile: balanced
+  shadow_quality: medium
+  draw_distance_m: 150
+  renderer: mobile
+
+input:
+  touch_controls: true
+  virtual_joystick: true
+  camera_look_drag: true
+
+physics:
+  engine: godot-physics
+  vehicle_physics: true
+
+android:
+  package: dev.omniforge.openworld
+  app_label: "OmniForge Open World"
+  version_code: 1
+  version_name: "0.1.0"
+  orientation: landscape
+  min_sdk: 24
+  target_sdk: 35
+  architectures: [arm64-v8a]
+
+build_profiles:
+  debug:
+    signing: debug_keystore
+  release:
+    signing: release_keystore
+
+performance_targets:
+  profile: balanced
+  target_fps: 30
+  device_class: mid-range
+
+test:
+  command: ["godot", "--headless", "--path", ".", "--script", "tests/smoke_test.gd"]
+  timeout_secs: 60

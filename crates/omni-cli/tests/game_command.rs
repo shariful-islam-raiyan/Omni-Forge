@@ -11,9 +11,35 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 use std::fs;
+use std::path::PathBuf;
 
 fn bin() -> Command {
     Command::cargo_bin("rai").unwrap()
+}
+
+/// `CARGO_MANIFEST_DIR` is this crate's own directory (`crates/omni-cli`),
+/// not the workspace root where `examples/` actually lives.
+fn workspace_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf()
+}
+
+#[test]
+fn the_real_open_world_android_example_validates_cleanly() {
+    // Ties the shipped vertical-slice example directly to this test
+    // suite: if a future schema or adapter change breaks it, this
+    // fails here instead of only being discovered by a human running
+    // `rai game validate` by hand.
+    bin()
+        .current_dir(workspace_root().join("examples/open-world-android"))
+        .args(["game", "validate"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("OK"));
 }
 
 fn scaffold_game_project(dir: &std::path::Path, name: &str) -> std::path::PathBuf {

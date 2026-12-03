@@ -1,0 +1,28 @@
+schema: omniforge.dev/project/v1
+
+project:
+  name: open-world-android
+  version: 0.1.0
+  framework:
+    name: OmniForge
+    creator: Shariful Islam Raiyan
+    repository: https://github.com/shariful-islam-raiyan/Omni-Forge
+  metadata:
+    description: >-
+      An original, GTA-inspired (not GTA) 3D open-world Android vertical
+      slice, orchestrated by OmniForge's real Godot game-engine adapter.
+    author: ""
+    email: ""
+    license: MIT
+
+# No `targets:` entries are enabled -- this project's game engine build
+# is deliberately NOT routed through `targets:`/`rai build` (a Godot
+# project is not decomposed into OmniForge components; see
+# crates/omni-game-api's module doc). This placeholder, disabled target
+# exists only because `targets:` is a required, non-empty section of
+# every omni.yaml -- see docs/project-format.md.
+targets:
+  web: { enabled: false }
+
+game:
+  entry: game/game.yaml
