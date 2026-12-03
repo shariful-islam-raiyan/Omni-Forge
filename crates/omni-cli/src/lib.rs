@@ -29,7 +29,15 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     /// Scaffold a new OmniForge project in a new directory.
-    Create { name: String },
+    Create {
+        name: String,
+        /// This project's own author, recorded in omni.yaml's
+        /// metadata.author, PROJECT_INFO.md, and omniforge.lock. Does not
+        /// affect OmniForge's own framework-creator attribution, which
+        /// always credits Shariful Islam Raiyan separately.
+        #[arg(long)]
+        author: Option<String>,
+    },
     /// Validate the project configuration, components, and resolution for enabled targets.
     Check {
         #[arg(long)]
@@ -90,6 +98,35 @@ pub enum Command {
         #[command(subcommand)]
         action: GameAction,
     },
+    /// Inspect or maintain this project's OmniForge version provenance
+    /// (omniforge.lock) -- see docs/versioning.md.
+    Project {
+        #[command(subcommand)]
+        action: ProjectAction,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum ProjectAction {
+    /// Show this project's full provenance and compatibility status.
+    Info {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print just the version fields: the OmniForge version that created
+    /// this project, and the version of the CLI running now.
+    Version {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check this project's omniforge.lock for compatibility with the
+    /// installed rai. Distinct from the top-level 'rai doctor', which
+    /// checks the environment's toolchains, not a project's provenance.
+    Doctor,
+    /// Back-fill a missing omniforge.lock for a project that predates
+    /// version-provenance tracking. A no-op (and never destructive) if a
+    /// compatible lock file already exists.
+    Upgrade,
 }
 
 #[derive(Subcommand)]
@@ -205,7 +242,7 @@ pub fn run() -> ExitCode {
     };
 
     let code = match cli.command {
-        Command::Create { name } => commands::create::run(&name),
+        Command::Create { name, author } => commands::create::run(&name, author.as_deref()),
         Command::Check { target, json } => commands::check::run(&cwd, target.as_deref(), json),
         Command::Adapter { action } => match action {
             AdapterAction::List { json } => commands::adapter_list::run(json),
@@ -249,6 +286,12 @@ pub fn run() -> ExitCode {
             GameAction::Info { json } => commands::game::info(&cwd, json),
             GameAction::Assets { json } => commands::game::assets(&cwd, json),
             GameAction::Templates { json } => commands::game::templates(json),
+        },
+        Command::Project { action } => match action {
+            ProjectAction::Info { json } => commands::project::info(&cwd, json),
+            ProjectAction::Version { json } => commands::project::version(&cwd, json),
+            ProjectAction::Doctor => commands::project::doctor(&cwd),
+            ProjectAction::Upgrade => commands::project::upgrade(&cwd),
         },
     };
 

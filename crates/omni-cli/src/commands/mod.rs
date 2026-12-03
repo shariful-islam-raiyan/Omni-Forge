@@ -8,5 +8,6 @@ pub mod dev;
 pub mod doctor;
 pub mod game;
 pub mod package;
+pub mod project;
 pub mod seo;
 pub mod test;

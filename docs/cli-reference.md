@@ -18,7 +18,7 @@ Prints the installed CLI version and exits 0.
 
 Prints usage for the whole CLI, or one subcommand.
 
-## `rai create <name>`
+## `rai create <name> [--author <name>]`
 
 Scaffolds a new project in a new directory named `<name>` (must be
 lowercase letters/digits/hyphens, starting with a letter; refuses to
@@ -27,10 +27,22 @@ touch an existing non-empty directory). Writes:
 - `omni.yaml` — project manifest, with a `framework:` block crediting
   OmniForge and a `metadata:` block for your own project's
   author/description/license (see [project-structure.md](project-structure.md)).
+- `omniforge.lock` / `PROJECT_INFO.md` — machine- and human-readable
+  version provenance: the exact OmniForge version and version code that
+  created this project (see
+  [project-structure.md](project-structure.md#omniforgelock-and-project_infomd)
+  and the [`rai project`](#rai-project-infoversiondoctorupgrade) commands
+  below).
 - `web/app.yaml`, `lib/components/ui.home/`, `public/style.css` — a
   working `web` target and its one component.
 - `README.md` — a project-specific walkthrough.
 - `LICENSE` — MIT by default; replace freely.
+
+`--author` sets *this project's* author — `omni.yaml`'s
+`metadata.author`, and the `project_author` field in `omniforge.lock`/
+`PROJECT_INFO.md`. It has no effect on OmniForge's own framework-creator
+attribution (`project.framework.creator`), which always credits Shariful
+Islam Raiyan regardless of this flag.
 
 Today's template only scaffolds a `web` target. Exit 1 on an invalid name
 or a non-empty target directory.
@@ -122,3 +134,35 @@ link, exactly one `<h1>`, every `<img>` apparently has `alt=`, not marked
 
 The same checks as `seo check`, but always exits 0 — informational only,
 for a dashboard or a non-blocking CI step.
+
+## `rai project info|version|doctor|upgrade`
+
+Inspects or maintains a project's `omniforge.lock` version provenance.
+Distinct from the top-level `rai doctor` above, which checks the
+*environment* (Rust toolchain, adapter requirements) — `rai project
+doctor` checks one specific project's recorded provenance instead. See
+[versioning.md](versioning.md#framework-version-vs-project-version) and
+[project-structure.md](project-structure.md#omniforgelock-and-project_infomd).
+
+- **`rai project info [--json]`** — prints the full picture: this
+  project's name/author/id/creation time, which OmniForge version (and
+  version code) created it, the version installed now, its
+  `project_schema_version`, and whether the two are compatible. Exits 0
+  even when no `omniforge.lock` exists (reports that plainly) or when
+  it's incompatible (reports that in the output; `doctor` below is the
+  one that signals failure via exit code).
+- **`rai project version [--json]`** — just the version fields (the
+  installed CLI's version, and the version recorded in the lock file, if
+  any), for scripting.
+- **`rai project doctor`** — exits non-zero only when an `omniforge.lock`
+  exists and its `project_schema_version` is *newer* than this CLI
+  supports (a real incompatibility); a missing lock file (a legacy
+  project) is reported but does not fail the check.
+- **`rai project upgrade`** — back-fills a missing `omniforge.lock` for a
+  project that predates version-provenance tracking, stamped with
+  *today's* date (never a fabricated original creation time — the output
+  says so explicitly) and the author already recorded in `omni.yaml`'s
+  `metadata.author`, if any. A no-op if a compatible lock file already
+  exists (never silently overwrites it); exits 1 without writing
+  anything if the existing lock's schema is newer than this CLI
+  understands.

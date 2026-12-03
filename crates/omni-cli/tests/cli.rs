@@ -51,6 +51,26 @@ fn create_check_build_clean_round_trip() {
     assert!(readme.contains("demo-site"));
     assert!(readme.contains("OmniForge"));
 
+    // Version provenance: every generated project records the exact
+    // OmniForge version (and version code) that created it, both
+    // machine-readable (omniforge.lock) and human-readable
+    // (PROJECT_INFO.md).
+    let lock_raw = fs::read_to_string(project_dir.join("omniforge.lock")).unwrap();
+    let lock: serde_json::Value = serde_json::from_str(&lock_raw).unwrap();
+    assert_eq!(lock["schema"], "omniforge.dev/project-lock/v1");
+    assert_eq!(lock["framework"], "OmniForge");
+    assert_eq!(lock["cli"], "rai");
+    assert_eq!(lock["project_name"], "demo-site");
+    assert_eq!(lock["framework_version"], env!("CARGO_PKG_VERSION"));
+    assert!(lock["framework_version_code"].as_u64().unwrap() > 0);
+    assert_eq!(lock["project_schema_version"], 1);
+    assert!(lock["project_id"].as_str().unwrap().len() == 16);
+
+    let project_info = fs::read_to_string(project_dir.join("PROJECT_INFO.md")).unwrap();
+    assert!(project_info.contains("demo-site"));
+    assert!(project_info.contains("Shariful Islam Raiyan"));
+    assert!(project_info.contains(env!("CARGO_PKG_VERSION")));
+
     bin()
         .current_dir(&project_dir)
         .arg("check")
@@ -85,6 +105,128 @@ fn create_check_build_clean_round_trip() {
         .assert()
         .success();
     assert!(!project_dir.join("dist").exists());
+}
+
+#[test]
+fn create_with_author_flag_propagates_to_manifest_and_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    bin()
+        .current_dir(dir.path())
+        .args(["create", "demo-site", "--author", "Jane Dev"])
+        .assert()
+        .success();
+
+    let project_dir = dir.path().join("demo-site");
+    let manifest = fs::read_to_string(project_dir.join("omni.yaml")).unwrap();
+    assert!(manifest.contains("author: \"Jane Dev\""));
+
+    let lock_raw = fs::read_to_string(project_dir.join("omniforge.lock")).unwrap();
+    let lock: serde_json::Value = serde_json::from_str(&lock_raw).unwrap();
+    assert_eq!(lock["project_author"], "Jane Dev");
+
+    let project_info = fs::read_to_string(project_dir.join("PROJECT_INFO.md")).unwrap();
+    assert!(project_info.contains("Jane Dev"));
+}
+
+#[test]
+fn project_info_version_and_doctor_report_a_freshly_created_project() {
+    let dir = tempfile::tempdir().unwrap();
+    bin()
+        .current_dir(dir.path())
+        .args(["create", "demo-site"])
+        .assert()
+        .success();
+    let project_dir = dir.path().join("demo-site");
+
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "info"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("demo-site"))
+        .stdout(predicate::str::contains(
+            "Compatible with this installed rai",
+        ));
+
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "version"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Installed rai version"));
+
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "doctor"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Compatibility: OK"));
+}
+
+#[test]
+fn project_commands_handle_a_legacy_project_missing_a_lock_file() {
+    let dir = tempfile::tempdir().unwrap();
+    bin()
+        .current_dir(dir.path())
+        .args(["create", "demo-site"])
+        .assert()
+        .success();
+    let project_dir = dir.path().join("demo-site");
+    fs::remove_file(project_dir.join("omniforge.lock")).unwrap();
+
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "info"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("No omniforge.lock found"));
+
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "doctor"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("NOT FOUND"));
+
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "upgrade"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Created omniforge.lock"));
+    assert!(project_dir.join("omniforge.lock").is_file());
+
+    // Running it again is a safe no-op, not a silent overwrite.
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "upgrade"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Nothing to upgrade"));
+}
+
+#[test]
+fn project_doctor_fails_on_an_unsupported_future_schema_version() {
+    let dir = tempfile::tempdir().unwrap();
+    bin()
+        .current_dir(dir.path())
+        .args(["create", "demo-site"])
+        .assert()
+        .success();
+    let project_dir = dir.path().join("demo-site");
+
+    let lock_path = project_dir.join("omniforge.lock");
+    let mut lock: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&lock_path).unwrap()).unwrap();
+    lock["project_schema_version"] = serde_json::json!(999);
+    fs::write(&lock_path, serde_json::to_string_pretty(&lock).unwrap()).unwrap();
+
+    bin()
+        .current_dir(&project_dir)
+        .args(["project", "doctor"])
+        .assert()
+        .failure()
+        .stdout(predicate::str::contains("Compatibility: FAILED"));
 }
 
 #[test]

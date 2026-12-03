@@ -19,6 +19,7 @@ const API_CONTRACT_SCHEMA_SRC: &str = include_str!("../../../specs/api-contract.
 const ANDROID_APP_SCHEMA_SRC: &str = include_str!("../../../specs/android-app.schema.json");
 const WINDOWS_APP_SCHEMA_SRC: &str = include_str!("../../../specs/windows-app.schema.json");
 const GAME_PROJECT_SCHEMA_SRC: &str = include_str!("../../../specs/game-project.schema.json");
+const PROJECT_LOCK_SCHEMA_SRC: &str = include_str!("../../../specs/project-lock.schema.json");
 
 pub enum SchemaKind {
     Project,
@@ -31,6 +32,7 @@ pub enum SchemaKind {
     AndroidApp,
     WindowsApp,
     GameProject,
+    ProjectLock,
 }
 
 fn compiled(src: &'static str) -> &'static JSONSchema {
@@ -54,8 +56,11 @@ fn compiled(src: &'static str) -> &'static JSONSchema {
     static ANDROID_APP: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static WINDOWS_APP: StdOnceLock<JSONSchema> = StdOnceLock::new();
     static GAME_PROJECT: StdOnceLock<JSONSchema> = StdOnceLock::new();
+    static PROJECT_LOCK: StdOnceLock<JSONSchema> = StdOnceLock::new();
 
-    if std::ptr::eq(src, GAME_PROJECT_SCHEMA_SRC) {
+    if std::ptr::eq(src, PROJECT_LOCK_SCHEMA_SRC) {
+        compile_one(&PROJECT_LOCK, src)
+    } else if std::ptr::eq(src, GAME_PROJECT_SCHEMA_SRC) {
         compile_one(&GAME_PROJECT, src)
     } else if std::ptr::eq(src, PROJECT_SCHEMA_SRC) {
         compile_one(&PROJECT, src)
@@ -91,6 +96,7 @@ impl SchemaKind {
             SchemaKind::AndroidApp => ANDROID_APP_SCHEMA_SRC,
             SchemaKind::WindowsApp => WINDOWS_APP_SCHEMA_SRC,
             SchemaKind::GameProject => GAME_PROJECT_SCHEMA_SRC,
+            SchemaKind::ProjectLock => PROJECT_LOCK_SCHEMA_SRC,
         }
     }
 
@@ -106,6 +112,7 @@ impl SchemaKind {
             SchemaKind::AndroidApp => "E-SCHEMA-ANDROID-APP",
             SchemaKind::WindowsApp => "E-SCHEMA-WINDOWS-APP",
             SchemaKind::GameProject => "E-SCHEMA-GAME-PROJECT",
+            SchemaKind::ProjectLock => "E-SCHEMA-PROJECT-LOCK",
         }
     }
 }
@@ -360,6 +367,31 @@ mod tests {
         });
         let diags = validate(SchemaKind::Project, &value, "omni.yaml");
         assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    #[test]
+    fn a_real_project_lock_instance_validates_against_its_own_schema() {
+        let lock = crate::spec::project_lock::ProjectLock::new("demo-site", "Jane Dev");
+        let value = serde_json::to_value(&lock).unwrap();
+        let diags = validate(SchemaKind::ProjectLock, &value, "omniforge.lock");
+        assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    #[test]
+    fn rejects_project_lock_with_unknown_schema_tag() {
+        let value = json!({
+            "schema": "omniforge.dev/project-lock/v2",
+            "framework": "OmniForge",
+            "cli": "rai",
+            "framework_version": "0.2.0",
+            "framework_version_code": 2000,
+            "project_schema_version": 1,
+            "created_at": "2026-01-01T00:00:00+00:00",
+            "project_id": "abcdef0123456789",
+            "project_name": "demo-site"
+        });
+        let diags = validate(SchemaKind::ProjectLock, &value, "omniforge.lock");
+        assert!(!diags.is_empty());
     }
 
     #[test]

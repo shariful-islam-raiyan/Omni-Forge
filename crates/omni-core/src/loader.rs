@@ -154,6 +154,52 @@ fn semantic_checks(file: &ProjectFile, path: &Path, diags: &mut Diagnostics) {
     }
 }
 
+/// Reads and schema-validates `root/omniforge.lock`, if present. `Ok(None)`
+/// means the project predates version-provenance tracking (or the file
+/// was removed) -- not an error; `rai project info`/`doctor` report that
+/// distinctly from "exists but invalid".
+pub fn load_project_lock(root: &Path) -> Result<Option<crate::spec::ProjectLock>> {
+    let path = root.join(crate::spec::PROJECT_LOCK_FILE_NAME);
+    if !path.is_file() {
+        return Ok(None);
+    }
+
+    let raw = fs::read_to_string(&path).map_err(|e| OmniError::Io {
+        path: path.clone(),
+        source: e,
+    })?;
+
+    let value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| {
+        OmniError::Diagnostic(
+            Diagnostic::error("E-PROJECT-LOCK-JSON", format!("invalid JSON: {e}"))
+                .with_file(path.display().to_string()),
+        )
+    })?;
+
+    let schema_errors = schema::validate(SchemaKind::ProjectLock, &value, "omniforge.lock");
+    if !schema_errors.is_empty() {
+        return Err(OmniError::Invalid(schema_errors));
+    }
+
+    let lock: crate::spec::ProjectLock = serde_json::from_value(value).map_err(|e| {
+        OmniError::Diagnostic(
+            Diagnostic::error("E-PROJECT-LOCK-JSON", format!("malformed lock file: {e}"))
+                .with_file(path.display().to_string()),
+        )
+    })?;
+    Ok(Some(lock))
+}
+
+/// Writes `lock` to `root/omniforge.lock`, pretty-printed. Used by both
+/// `rai create` (writing the first lock) and `rai project upgrade`
+/// (backfilling one for a project that predates this feature).
+pub fn write_project_lock(root: &Path, lock: &crate::spec::ProjectLock) -> Result<()> {
+    let path = root.join(crate::spec::PROJECT_LOCK_FILE_NAME);
+    let json =
+        serde_json::to_string_pretty(lock).expect("ProjectLock is always serializable") + "\n";
+    fs::write(&path, json).map_err(|e| OmniError::Io { path, source: e })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,5 +316,50 @@ targets:
     fn find_project_root_errors_when_missing() {
         let dir = tempdir().unwrap();
         assert!(find_project_root(dir.path()).is_err());
+    }
+
+    #[test]
+    fn load_project_lock_returns_none_when_file_absent() {
+        let dir = tempdir().unwrap();
+        assert!(load_project_lock(dir.path()).unwrap().is_none());
+    }
+
+    #[test]
+    fn write_then_load_project_lock_round_trips() {
+        let dir = tempdir().unwrap();
+        let lock = crate::spec::ProjectLock::new("demo-site", "Jane Dev");
+        write_project_lock(dir.path(), &lock).unwrap();
+        let loaded = load_project_lock(dir.path()).unwrap().unwrap();
+        assert_eq!(loaded.project_id, lock.project_id);
+        assert_eq!(loaded.project_name, "demo-site");
+        assert_eq!(loaded.project_author, "Jane Dev");
+    }
+
+    #[test]
+    fn load_project_lock_rejects_corrupt_json() {
+        let dir = tempdir().unwrap();
+        fs::write(dir.path().join("omniforge.lock"), "{not json").unwrap();
+        assert!(load_project_lock(dir.path()).is_err());
+    }
+
+    #[test]
+    fn load_project_lock_rejects_unknown_schema_tag() {
+        let dir = tempdir().unwrap();
+        fs::write(
+            dir.path().join("omniforge.lock"),
+            r#"{
+                "schema": "omniforge.dev/project-lock/v2",
+                "framework": "OmniForge",
+                "cli": "rai",
+                "framework_version": "0.2.0",
+                "framework_version_code": 2000,
+                "project_schema_version": 1,
+                "created_at": "2026-01-01T00:00:00+00:00",
+                "project_id": "abcdef0123456789",
+                "project_name": "demo-site"
+            }"#,
+        )
+        .unwrap();
+        assert!(load_project_lock(dir.path()).is_err());
     }
 }

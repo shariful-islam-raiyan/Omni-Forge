@@ -13,6 +13,8 @@ component. It builds and runs as-is.
 ```text
 __PROJECT_NAME__/
 ├── omni.yaml                          # project manifest: targets, build config, metadata
+├── omniforge.lock                     # version provenance: which OmniForge created this (see below)
+├── PROJECT_INFO.md                    # human-readable rendering of the same provenance
 ├── web/
 │   └── app.yaml                       # web target config: page title, root component, assets
 ├── lib/
@@ -77,6 +79,21 @@ Edit the `metadata:` block in `omni.yaml` to describe *this* project —
 author, email, license, description. That block is entirely yours; it is
 separate from the `framework:` block above it, which credits OmniForge
 itself and is best left as-is.
+
+## Version provenance
+
+This project records the exact OmniForge version that created it in
+`omniforge.lock` (machine-readable) and `PROJECT_INFO.md`
+(human-readable). Check it any time with:
+
+```sh
+rai project info
+```
+
+See
+[docs/versioning.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/docs/versioning.md)
+for what the version fields mean and how to back-fill this for an older
+project with `rai project upgrade`.
 
 ## License
 

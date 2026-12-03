@@ -10,6 +10,8 @@ README's [Project structure](../README.md#project-structure) section.
 ```
 my-app/
 ├── omni.yaml                 # the project manifest -- see below
+├── omniforge.lock             # machine-readable version provenance -- see below
+├── PROJECT_INFO.md            # human-readable summary of the same provenance
 ├── README.md                 # a project-specific walkthrough (not OmniForge's own README)
 ├── LICENSE                   # MIT by default; replace freely
 ├── web/
@@ -26,6 +28,41 @@ my-app/
 This builds and runs immediately (`rai check && rai build web && rai dev web`)
 — it is a real, if minimal, working application, not an empty shell of
 configuration.
+
+## `omniforge.lock` and `PROJECT_INFO.md`
+
+Every project `rai create` generates records the exact OmniForge version
+that created it, written once and never silently rewritten:
+
+```json
+{
+  "schema": "omniforge.dev/project-lock/v1",
+  "framework": "OmniForge",
+  "cli": "rai",
+  "framework_version": "0.2.0",
+  "framework_version_code": 2000,
+  "project_schema_version": 1,
+  "created_at": "2026-12-03T16:44:47.040341300+00:00",
+  "project_id": "f284e0bde75943dd",
+  "project_name": "my-app",
+  "project_author": "Jane Dev"
+}
+```
+
+`framework_version_code` is `MAJOR*1_000_000 + MINOR*1_000 + PATCH`, a
+single comparable integer for "is this project's recorded version
+older/newer than the one running now" (see
+[versioning.md](versioning.md#framework-version-vs-project-version)).
+`project_id` is a locally-unique identifier, not a security token.
+`PROJECT_INFO.md` is a human-readable rendering of the same fields,
+provided for convenience -- edit or delete it freely; nothing reads it
+back. `omniforge.lock` is read (not rewritten) by `rai project
+info`/`doctor`/`upgrade` -- see [cli-reference.md](cli-reference.md#project).
+
+A project created before this feature existed (or with the file deleted)
+has no `omniforge.lock`; `rai project info` reports that plainly rather
+than guessing, and `rai project upgrade` can back-fill one honestly
+stamped with today's date, not a fabricated original creation time.
 
 ## Anatomy of `omni.yaml`
 

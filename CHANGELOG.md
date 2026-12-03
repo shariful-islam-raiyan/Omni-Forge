@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased — Version provenance for every generated project: `omniforge.lock`, `PROJECT_INFO.md`, `rai project info/version/doctor/upgrade`
+
+Every project `rai create` scaffolds now records the exact OmniForge
+version (and a comparable, stable version code) that created it,
+machine-readably in a new `omniforge.lock` (schema
+`omniforge.dev/project-lock/v1`, core-validated like every other spec
+document) and human-readably in `PROJECT_INFO.md`. The version code is
+`MAJOR*1_000_000 + MINOR*1_000 + PATCH`, computed once in
+`omni_core::version` from Cargo's own `CARGO_PKG_VERSION_{MAJOR,MINOR,
+PATCH}` — never a second hardcoded literal.
+
+Four new `rai project` subcommands read and maintain that provenance:
+`info` (full picture — who created it, with what, and whether this
+installed `rai` still understands its schema), `version` (just the
+version fields, for scripting), `doctor` (exits non-zero only on a real
+incompatibility — a project's schema newer than this CLI supports — not
+merely a missing lock file), and `upgrade` (safely back-fills a missing
+lock for a project that predates this feature, honestly stamped with
+today's date rather than a fabricated original creation time, and never
+silently overwriting an existing compatible lock). This is distinct from
+the existing, environment-focused `rai doctor`.
+
+`rai create` also gained `--author <name>`, threaded through to
+`omni.yaml`'s `metadata.author`, `PROJECT_INFO.md`, and
+`omniforge.lock`'s `project_author` — entirely separate from (and never
+affecting) the pre-existing `project.framework.creator` block that
+credits OmniForge itself.
+
+**What was verified**: 17 new unit/integration tests across `omni-core`
+(version-code derivation, `ProjectLock` construction/round-trip/
+(in)compatibility, `omniforge.lock` schema validation, loader read/write
+round-trips, corrupt-JSON and unknown-schema-tag rejection) and
+`omni-cli` (the full `rai create` → `project info/version/doctor/
+upgrade` flow, `--author` propagation, the legacy-project-with-no-lock
+path, and a forced future-schema-version failure) — all passing
+alongside the full pre-existing workspace suite, `cargo fmt --check`,
+and `cargo clippy --workspace --all-targets -- -D warnings`.
+
 ## Unreleased — Game-engine orchestration foundation: Godot adapter, Unreal (design-only), `rai game`
 
 Extends OmniForge from a web/backend/Android/Windows build orchestrator

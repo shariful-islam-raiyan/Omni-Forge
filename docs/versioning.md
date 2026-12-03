@@ -41,9 +41,32 @@ stability," not as an excuse for careless breakage.
 
 `omni.yaml`'s own `project.version` (e.g. `0.1.0`) is **your project's**
 version — it has no relationship to which OmniForge release built it.
-OmniForge itself does not currently stamp a build with "built by OmniForge
-vX.Y.Z" anywhere in the output; `rai --version` reports the CLI's own
-version, independent of any project it operates on.
+`rai --version` reports the CLI's own version, independent of any
+project it operates on.
+
+What a build does *not* do is stamp "built by OmniForge vX.Y.Z"
+anywhere in `dist/`'s output artifacts. What a project's own root *does*
+record, once, at creation time, is which OmniForge version `rai create`
+used: every generated project gets an `omniforge.lock` (machine-readable
+JSON) and a `PROJECT_INFO.md` (human-readable) carrying
+`framework_version`, a comparable `framework_version_code`
+(`MAJOR*1_000_000 + MINOR*1_000 + PATCH`), the `project_schema_version`
+it targets, a `created_at` timestamp, and a locally-unique `project_id`
+— see [project-structure.md](project-structure.md#omniforgelock-and-project_infomd).
+Inspect it later with:
+
+```sh
+rai project info      # full provenance + compatibility with the installed rai
+rai project version    # just the version fields, for scripting
+rai project doctor     # exits non-zero if the project's schema is too new for this rai
+rai project upgrade    # back-fills a missing lock for a pre-provenance project
+```
+
+A project's lock file is written once and never silently rewritten by
+`rai create`; `rai project upgrade` only ever adds a missing one (never
+overwrites an existing, compatible one), and refuses to touch a lock
+whose `project_schema_version` is newer than this CLI understands rather
+than guessing at it.
 
 ## Schema compatibility
 

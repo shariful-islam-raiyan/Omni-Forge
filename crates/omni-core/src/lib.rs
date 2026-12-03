@@ -22,6 +22,7 @@ pub mod paths;
 pub mod resolver;
 pub mod schema;
 pub mod spec;
+pub mod version;
 
 pub use diagnostics::{Diagnostic, Diagnostics, Severity};
 pub use error::{OmniError, Result};

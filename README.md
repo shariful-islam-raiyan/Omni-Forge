@@ -571,7 +571,7 @@ walkthrough of the first four:
 | Command | What it does |
 |---|---|
 | `rai --version` | Prints the installed CLI version. |
-| `rai create <name>` | Scaffolds a new project from the embedded `templates/basic`: `omni.yaml`, a working `web` target and component, a project-specific `README.md`, and a default MIT `LICENSE`. Credits OmniForge/its creator in `omni.yaml`'s `framework:` block and leaves a separate, user-editable `metadata:` block for your own author/description/license. Refuses to touch a non-empty directory. (Web-target scaffolding only today.) |
+| `rai create <name> [--author <name>]` | Scaffolds a new project from the embedded `templates/basic`: `omni.yaml`, a working `web` target and component, a project-specific `README.md`, a default MIT `LICENSE`, and version-provenance files `omniforge.lock`/`PROJECT_INFO.md` recording the exact OmniForge version and version code that created it. Credits OmniForge/its creator in `omni.yaml`'s `framework:` block and leaves a separate, user-editable `metadata:` block (set via `--author`) for your own author/description/license. Refuses to touch a non-empty directory. (Web-target scaffolding only today.) |
 | `rai check [--target <t>] [--json]` | Validates `omni.yaml`, discovers and validates components, and resolves each enabled (or specified) target without writing build output. For `backend`, this really spawns the Python adapter process in validate mode. |
 | `rai adapter list [--json]` | Lists adapters compiled into this CLI, their protocol (`in-process/v1` or `out-of-process/v1`), declared capabilities, and toolchain requirements. |
 | `rai adapter validate <path> [--json]` | Validates a third-party or in-progress adapter manifest on its own (schema + conformance) — accepts a directory or a direct `adapter.yaml` path. Does not register, load, or execute it. |
@@ -583,6 +583,7 @@ walkthrough of the first four:
 | `rai clean` | Removes the project's build output directory, after verifying it resolves strictly inside the project root. |
 | `rai seo check <target> [--json]` | Real technical-SEO checks against an already-built target's `index.html` (title, description, viewport, canonical, single `<h1>`, image `alt` text, indexability). Exits non-zero on any failure — usable as a CI gate. See [docs/seo.md](docs/seo.md). |
 | `rai seo report <target> [--json]` | Same checks as `seo check`, always exits 0 — informational only. |
+| `rai project info\|version\|doctor\|upgrade` | Inspects/maintains a project's `omniforge.lock` version provenance — distinct from the environment-focused `rai doctor` above. `info`/`version` report the OmniForge version a project was created with vs. the version installed now; `doctor` exits non-zero only on a genuine incompatibility (the project's schema is newer than this CLI understands); `upgrade` safely back-fills a missing lock file for a project that predates this feature, never overwriting an existing one. See [docs/cli-reference.md](docs/cli-reference.md#rai-project-infoversiondoctorupgrade). |
 
 All commands return a non-zero exit code on failure and print structured,
 stable-coded diagnostics (e.g. `E-RESOLVE-NO-IMPLEMENTATION`,
