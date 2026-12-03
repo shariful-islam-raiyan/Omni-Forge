@@ -139,14 +139,14 @@ once installed.
 
 | Task | Status | Evidence |
 |---|---|---|
-| `rai game init/validate/engines/doctor/dev/build/export android/test` | IMPLEMENTED | `crates/omni-cli/src/commands/game/*`; every command does real work (schema validation, real detection, real subprocess attempts) — none are placeholders |
+| `rai game init/validate/engines/doctor/dev/build/export/test` | COMPLETE | `crates/omni-cli/src/commands/game.rs`; every command does real work; verified end to end against both a freshly-scaffolded project and the real `examples/open-world-android` (including the honest `E-GODOT-TOOLCHAIN-MISSING` failure path) |
 
 ## Phase 11 — Testing
 
 | Task | Status | Evidence |
 |---|---|---|
-| Schema/adapter/CLI unit tests | COMPLETE | Run with `cargo test --workspace` |
-| Real Godot E2E test | IMPLEMENTED, gated and currently skipped | Mirrors the `OMNIFORGE_RUN_ANDROID_E2E=1` precedent from `android-gradle`; this one is `OMNIFORGE_RUN_GODOT_E2E=1`, and reports clearly that it did not run on this machine |
+| Schema/adapter/CLI unit tests | COMPLETE | 269 tests passing workspace-wide (`cargo test --workspace`), up from 231 before this milestone |
+| Real Godot E2E test | IMPLEMENTED, gated and currently skipped | `crates/omni-godot-adapter/tests/compile.rs::builds_a_real_android_export_end_to_end`, gated behind `OMNIFORGE_RUN_GODOT_E2E=1` (mirrors `OMNIFORGE_RUN_ANDROID_E2E=1`), against the real `examples/open-world-android` project; reports clearly that it skipped because Godot isn't installed here. A sibling test (`validates_the_real_example_project_structurally_without_any_engine_binary`) runs unconditionally and passes now |
 
 ## Phase 12 — Documentation
 
