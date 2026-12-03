@@ -24,6 +24,8 @@ fn engine_adapter(name: &str) -> Option<Box<dyn GameEngineAdapter>> {
     match name {
         "godot" => Some(Box::new(omni_godot_adapter::GodotAdapter::new())),
         "unreal" => Some(Box::new(omni_unreal_adapter::UnrealAdapter::new())),
+        "bevy" => Some(Box::new(omni_bevy_adapter::BevyAdapter::new())),
+        "unity" => Some(Box::new(omni_unity_adapter::UnityAdapter::new())),
         _ => None,
     }
 }
@@ -127,6 +129,8 @@ fn all_engines() -> Vec<Box<dyn GameEngineAdapter>> {
     vec![
         Box::new(omni_godot_adapter::GodotAdapter::new()),
         Box::new(omni_unreal_adapter::UnrealAdapter::new()),
+        Box::new(omni_bevy_adapter::BevyAdapter::new()),
+        Box::new(omni_unity_adapter::UnityAdapter::new()),
     ]
 }
 
@@ -453,6 +457,216 @@ pub fn init(cwd: &Path) -> i32 {
          (an empty scene, a placeholder Android/Windows export preset) -- open the project in \
          the real Godot editor to configure real export settings (keystore, package name, icons) \
          before a release build."
+    );
+    0
+}
+
+/// A real, concise summary of the loaded game project -- no engine
+/// binary needed, just the already-validated `game.yaml`.
+pub fn info(cwd: &Path, json: bool) -> i32 {
+    let gp = match find_game_project(cwd) {
+        Ok(gp) => gp,
+        Err(code) => return code,
+    };
+    let m = &gp.manifest;
+
+    if json {
+        let payload = serde_json::json!({
+            "name": m.metadata.name,
+            "description": m.metadata.description,
+            "engine": { "name": m.engine.name, "version": m.engine.version },
+            "game_type": m.game_type,
+            "target_platforms": m.target_platforms,
+            "main_scene": m.main_scene,
+            "project_dir": gp.game_dir.display().to_string(),
+            "android": m.android.as_ref().map(|a| serde_json::json!({
+                "package": a.package,
+                "app_label": a.app_label,
+            })),
+            "rendering_profile": m.rendering.as_ref().and_then(|r| r.profile.clone()),
+            "performance_target_fps": m.performance_targets.as_ref().and_then(|p| p.target_fps),
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).unwrap_or_default()
+        );
+        return 0;
+    }
+
+    println!("{} ({})", m.metadata.name, m.game_type);
+    if let Some(desc) = &m.metadata.description {
+        println!("  {desc}");
+    }
+    println!("  engine: {} {}", m.engine.name, m.engine.version);
+    println!("  target platforms: {}", m.target_platforms.join(", "));
+    println!("  main scene/entry: {}", m.main_scene);
+    println!("  project directory: {}", gp.game_dir.display());
+    if let Some(android) = &m.android {
+        println!(
+            "  android: package={} app_label=\"{}\"",
+            android.package, android.app_label
+        );
+    }
+    if let Some(rendering) = &m.rendering {
+        if let Some(profile) = &rendering.profile {
+            println!("  rendering profile: {profile}");
+        }
+    }
+    if let Some(perf) = &m.performance_targets {
+        if let Some(fps) = perf.target_fps {
+            println!(
+                "  performance target: {fps} fps ({})",
+                perf.device_class.clone().unwrap_or_default()
+            );
+        }
+    }
+    0
+}
+
+/// Real filesystem inspection of the declared assets directory: file
+/// count, total size, and a check against any configured
+/// `assets.max_size_mb` budget. No engine binary needed.
+pub fn assets(cwd: &Path, json: bool) -> i32 {
+    let gp = match find_game_project(cwd) {
+        Ok(gp) => gp,
+        Err(code) => return code,
+    };
+
+    let relative_dir = gp
+        .manifest
+        .assets
+        .as_ref()
+        .and_then(|a| a.directory.clone())
+        .unwrap_or_else(|| "assets".to_string());
+    let max_size_mb = gp.manifest.assets.as_ref().and_then(|a| a.max_size_mb);
+
+    let assets_dir = match safe_join(&gp.game_dir, &relative_dir) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("error: unsafe assets directory path: {e}");
+            return 1;
+        }
+    };
+
+    if !assets_dir.is_dir() {
+        if json {
+            println!(
+                "{}",
+                serde_json::json!({ "directory": relative_dir, "exists": false, "file_count": 0, "total_bytes": 0 })
+            );
+        } else {
+            println!(
+                "assets directory '{}' does not exist yet (declared as '{relative_dir}')",
+                assets_dir.display()
+            );
+        }
+        return 0;
+    }
+
+    let mut file_count: u64 = 0;
+    let mut total_bytes: u64 = 0;
+    for entry in walkdir::WalkDir::new(&assets_dir)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
+        if entry.file_type().is_file() {
+            file_count += 1;
+            total_bytes += entry.metadata().map(|m| m.len()).unwrap_or(0);
+        }
+    }
+    let total_mb = total_bytes as f64 / (1024.0 * 1024.0);
+    let over_budget = max_size_mb.is_some_and(|budget| total_mb > budget);
+
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "directory": relative_dir,
+                "exists": true,
+                "file_count": file_count,
+                "total_bytes": total_bytes,
+                "total_mb": total_mb,
+                "max_size_mb": max_size_mb,
+                "over_budget": over_budget,
+            }))
+            .unwrap_or_default()
+        );
+    } else {
+        println!("assets ('{relative_dir}'): {file_count} file(s), {total_mb:.2} MB");
+        if let Some(budget) = max_size_mb {
+            if over_budget {
+                println!("  OVER BUDGET: declared max_size_mb is {budget:.2} MB");
+            } else {
+                println!("  within declared budget ({budget:.2} MB)");
+            }
+        }
+    }
+    if over_budget {
+        1
+    } else {
+        0
+    }
+}
+
+struct TemplateInfo {
+    id: &'static str,
+    engine: &'static str,
+    genre: &'static str,
+    path: &'static str,
+    verified: &'static str,
+}
+
+const TEMPLATES: &[TemplateInfo] = &[
+    TemplateInfo {
+        id: "godot-open-world-android",
+        engine: "godot",
+        genre: "open-world-3d (GTA-inspired)",
+        path: "examples/open-world-android",
+        verified: "Schema/CLI-validated; engine execution Blocked (Godot not installed)",
+    },
+    TemplateInfo {
+        id: "bevy-2d-platformer",
+        engine: "bevy",
+        genre: "2d-platformer",
+        path: "examples/bevy-2d-platformer",
+        verified: "Built successfully with a real 'cargo build' this session (see its own README)",
+    },
+];
+
+/// Lists the real starter templates shipped in this repository's own
+/// `examples/` tree, with an honest, per-template verification status
+/// -- never implying every template has actually been run.
+pub fn templates(json: bool) -> i32 {
+    if json {
+        let rows: Vec<serde_json::Value> = TEMPLATES
+            .iter()
+            .map(|t| {
+                serde_json::json!({
+                    "id": t.id,
+                    "engine": t.engine,
+                    "genre": t.genre,
+                    "path": t.path,
+                    "verified": t.verified,
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({ "templates": rows }))
+                .unwrap_or_default()
+        );
+        return 0;
+    }
+    println!("Available starter templates (see docs/game-development/README.md):\n");
+    for t in TEMPLATES {
+        println!("{} -- engine: {}, genre: {}", t.id, t.engine, t.genre);
+        println!("  path: {}", t.path);
+        println!("  status: {}", t.verified);
+        println!();
+    }
+    println!(
+        "Note: 'rai game templates' only lists templates; it does not yet copy one into a new \
+         project directory (tracked as a known gap -- see docs/game-development/README.md)."
     );
     0
 }

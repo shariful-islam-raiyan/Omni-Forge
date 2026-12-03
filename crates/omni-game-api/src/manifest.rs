@@ -64,6 +64,8 @@ pub struct AssetsConfig {
     pub directory: Option<String>,
     #[serde(default)]
     pub license_manifest: Option<String>,
+    #[serde(default)]
+    pub max_size_mb: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

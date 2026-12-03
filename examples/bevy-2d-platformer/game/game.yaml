@@ -1,0 +1,28 @@
+schema: omniforge.dev/game-project/v1
+
+metadata:
+  name: bevy-2d-platformer
+  description: >-
+    A minimal, original 2D platformer: walk, jump, land. A real,
+    buildable Bevy starter -- see this example's own README for exactly
+    what has (and hasn't) been run-verified.
+
+engine:
+  name: bevy
+  version: "0.14"
+
+game_type: 2d
+target_platforms: [windows]
+main_scene: src/main.rs
+
+rendering:
+  profile: low
+  renderer: forward_plus
+
+input:
+  touch_controls: false
+
+performance_targets:
+  profile: low
+  target_fps: 60
+  device_class: desktop

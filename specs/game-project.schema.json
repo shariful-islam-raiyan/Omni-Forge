@@ -24,7 +24,7 @@
       "required": ["name", "version"],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "enum": ["godot", "unreal"] },
+        "name": { "type": "string", "enum": ["godot", "unreal", "bevy", "unity"] },
         "version": { "type": "string", "minLength": 1 }
       }
     },
@@ -41,14 +41,23 @@
       "items": { "type": "string", "enum": ["android", "windows", "linux", "macos"] }
     },
 
-    "main_scene": { "type": "string", "minLength": 1 },
+    "main_scene": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Engine-relative entry point, project-directory-relative. For godot/unity: the main scene file. For bevy (which has no engine-native scene format): the crate's Rust entry file, e.g. 'src/main.rs'."
+    },
 
     "assets": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "directory": { "type": "string", "minLength": 1 },
-        "license_manifest": { "type": "string", "minLength": 1 }
+        "license_manifest": { "type": "string", "minLength": 1 },
+        "max_size_mb": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Optional soft budget for 'assets.directory''s total size, checked by 'rai game assets' (e.g. for Android APK/download-size planning). Informational only -- not enforced at build time."
+        }
       }
     },
 

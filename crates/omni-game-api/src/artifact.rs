@@ -1,9 +1,11 @@
-//! Real artifact inspection -- never trust a claimed export success
-//! without re-reading the produced file, the same philosophy
-//! `android-gradle` already applies to its own APK output.
+//! Real artifact inspection, shared by every `GameEngineAdapter` that
+//! produces an APK or a native Windows executable (today: `godot` and
+//! `bevy`) -- never trust a claimed export success without re-reading
+//! the produced file, the same philosophy `android-gradle` already
+//! applies to its own APK output.
 
+use crate::ArtifactInfo;
 use omni_core::diagnostics::{Diagnostic, Diagnostics};
-use omni_game_api::ArtifactInfo;
 use std::fs;
 use std::io::Read;
 use std::path::Path;

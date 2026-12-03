@@ -27,7 +27,7 @@
 //!   pins its own AGP/Kotlin/compileSdk versions rather than negotiating
 //!   them (ADR 0011).
 
-mod artifact;
+use omni_game_api::artifact;
 pub mod toolchain;
 
 use omni_adapter_api::process::{controlled_env, run_tool};

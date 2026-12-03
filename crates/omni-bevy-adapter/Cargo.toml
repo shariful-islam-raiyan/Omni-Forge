@@ -1,0 +1,13 @@
+[package]
+name = "omni-bevy-adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+omni-core = { path = "../omni-core" }
+omni-adapter-api = { path = "../omni-adapter-api" }
+omni-game-api = { path = "../omni-game-api" }
+
+[dev-dependencies]
+tempfile = "3"

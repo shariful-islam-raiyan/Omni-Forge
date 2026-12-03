@@ -9,7 +9,6 @@ omni-core = { path = "../omni-core" }
 omni-adapter-api = { path = "../omni-adapter-api" }
 omni-game-api = { path = "../omni-game-api" }
 serde_json = { workspace = true }
-zip = { workspace = true }
 
 [dev-dependencies]
 tempfile = "3"

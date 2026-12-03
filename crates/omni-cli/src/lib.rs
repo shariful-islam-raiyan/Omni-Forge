@@ -129,6 +129,22 @@ pub enum GameAction {
     },
     /// Run this game project's configured test command, if any.
     Test,
+    /// Print a real summary of the loaded game project.
+    Info {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Real filesystem inspection of the declared assets directory
+    /// (file count, total size, budget check).
+    Assets {
+        #[arg(long)]
+        json: bool,
+    },
+    /// List real starter templates shipped in this repository.
+    Templates {
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -230,6 +246,9 @@ pub fn run() -> ExitCode {
                 }
             },
             GameAction::Test => commands::game::test(&cwd),
+            GameAction::Info { json } => commands::game::info(&cwd, json),
+            GameAction::Assets { json } => commands::game::assets(&cwd, json),
+            GameAction::Templates { json } => commands::game::templates(json),
         },
     };
 

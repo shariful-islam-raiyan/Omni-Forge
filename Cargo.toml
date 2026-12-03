@@ -9,6 +9,8 @@ members = [
     "crates/omni-game-api",
     "crates/omni-godot-adapter",
     "crates/omni-unreal-adapter",
+    "crates/omni-bevy-adapter",
+    "crates/omni-unity-adapter",
     "crates/omni-cli",
 ]
 

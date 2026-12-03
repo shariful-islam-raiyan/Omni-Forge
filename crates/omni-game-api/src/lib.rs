@@ -52,6 +52,7 @@
 //!   cwd/env, enforced timeout. This crate does not invent a second
 //!   subprocess mechanism.
 
+pub mod artifact;
 pub mod manifest;
 
 use omni_core::diagnostics::{Diagnostic, Diagnostics};

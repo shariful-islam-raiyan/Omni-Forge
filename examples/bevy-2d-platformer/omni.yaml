@@ -1,0 +1,20 @@
+schema: omniforge.dev/project/v1
+
+project:
+  name: bevy-2d-platformer
+  version: 0.1.0
+  framework:
+    name: OmniForge
+    creator: Shariful Islam Raiyan
+    repository: https://github.com/shariful-islam-raiyan/Omni-Forge
+  metadata:
+    description: A minimal, original, real Bevy 2D platformer starter.
+    author: ""
+    email: ""
+    license: MIT
+
+targets:
+  web: { enabled: false }
+
+game:
+  entry: game/game.yaml

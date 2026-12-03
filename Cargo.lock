@@ -912,6 +912,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "omni-bevy-adapter"
+version = "0.2.0"
+dependencies = [
+ "omni-adapter-api",
+ "omni-core",
+ "omni-game-api",
+ "tempfile",
+]
+
+[[package]]
 name = "omni-cli"
 version = "0.2.0"
 dependencies = [
@@ -921,9 +931,11 @@ dependencies = [
  "ctrlc",
  "omni-adapter-api",
  "omni-android-adapter",
+ "omni-bevy-adapter",
  "omni-core",
  "omni-game-api",
  "omni-godot-adapter",
+ "omni-unity-adapter",
  "omni-unreal-adapter",
  "omni-web-adapter",
  "omni-windows-adapter",
@@ -961,6 +973,7 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "tempfile",
+ "zip",
 ]
 
 [[package]]
@@ -972,7 +985,15 @@ dependencies = [
  "omni-game-api",
  "serde_json",
  "tempfile",
- "zip",
+]
+
+[[package]]
+name = "omni-unity-adapter"
+version = "0.2.0"
+dependencies = [
+ "omni-core",
+ "omni-game-api",
+ "tempfile",
 ]
 
 [[package]]
