@@ -137,8 +137,16 @@ against today are:
     project root.
   - **Controlled environment.** `.env_clear()` then a fixed allowlist
     (`PATH`, `SystemRoot`, `SystemDrive`, `TEMP`, `TMP`, `HOME`,
-    `USERPROFILE`) — never the parent's full environment, never secrets
+    `USERPROFILE`, `LocalAppData`, `OMNIFORGE_TSC_PATH`) — never the
+    parent's full environment, never secrets
     (`controlled_env_never_leaks_arbitrary_variables` test).
+    `OMNIFORGE_TSC_PATH` is the newest addition: a non-secret filesystem
+    path `typescript-backend`'s adapter can optionally use instead of its
+    own PATH/npm-root discovery heuristics, added after those heuristics
+    proved unreliable on a real CI runner (see `CHANGELOG.md`'s CI
+    investigation entries) — still independently verified
+    (`tscActuallyCompiles`) before being trusted, the same as every other
+    toolchain-discovery candidate.
   - **Enforced timeout.** The parent polls with `try_wait()` and calls
     `Child::kill()` past the deadline
     (`execute_times_out_on_a_hanging_process` test) — a hung or

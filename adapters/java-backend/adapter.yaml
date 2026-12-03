@@ -1,0 +1,32 @@
+schema: omniforge.dev/adapter/v1
+id: java-backend
+version: 0.1.0
+protocol: out-of-process/v1
+
+capabilities:
+  languages:
+    - java
+  component_kinds:
+    - service
+  targets:
+    - backend
+  operations:
+    - validate
+    - compile
+  # 'node' runs this adapter's own wire-protocol script (adapter.js), not
+  # the component's own code -- Java itself compiles to real bytecode via
+  # a real `javac`, then runs via a real `java`, both shelled out to
+  # directly (see adapter.js's runJavac/runJava). Neither is listed here,
+  # for the same reason go-backend's adapter.yaml doesn't list `go` and
+  # rust-backend's doesn't list `rustc`: `rai doctor` only checks this
+  # generic `requires` list per adapter today, not a second,
+  # adapter-specific toolchain -- a real, documented limitation (see
+  # docs/roadmap.md), not something this adapter tries to work around.
+  requires:
+    - node
+
+# Deliberately no 'dev' block, for the same reason go-backend/rust-backend
+# don't declare one: the generic dev-serve convention assumes the same
+# launcher that runs this adapter's own wire-protocol script also runs the
+# build output, which is false for a compiled, JVM-run class file that
+# must be executed directly via `java -cp <dir> <ClassName>`.

@@ -1,5 +1,54 @@
 # Changelog
 
+## Unreleased — A real Java backend adapter, and the actual root causes of the remaining CI failures
+
+- **New adapter: `java-backend`.** Same "compile for real, then run the
+  real compiled output directly" architecture as `go-backend`/
+  `rust-backend` — a real `javac` compiles a component's `.java` source
+  into real `.class` bytecode, then a real `java -cp` runs it directly,
+  no interpreter involved in running the component's own code. Proven
+  genuine by a dedicated test asserting a real Java type error (a
+  `String` assigned to an `int`) fails the build with a real `javac`
+  diagnostic. New example `examples/hello-java`, built and verified for
+  real against Microsoft's OpenJDK 21 (installed via
+  `winget install --id Microsoft.OpenJDK.21`, the same "official
+  publisher, explicit permission to install toolchains when safe"
+  precedent as this project's existing Go install). 8 new white-box
+  adapter tests mirroring `go_backend_adapter.rs`'s structure. Wired into
+  `scripts/verify.sh` and CI (`actions/setup-java@v4`, Temurin 21).
+- **Found and fixed the actual root causes of the Windows/macOS CI
+  failures** the previous round's fixes didn't fully resolve (confirmed
+  by observing the next real run, not assumed):
+  - **Windows**: `resolveTsc()` never actually tried a global `tsc`
+    install on Windows in the first place — both a direct `tsc` and
+    `npx` are `.cmd` shims there, so the prior code treated them as
+    equally unspawnable and went straight to the slower `npx` fallback,
+    which then *also* failed a real functional probe
+    (`tscActuallyCompiles`) on the actual `windows-latest` runner for
+    reasons not fully isolated. Rather than keep guessing npm's global
+    install prefix from inside Node (two different guesses each worked
+    locally and failed in CI), the real fix asks npm itself
+    (`npm root -g`, in the exact shell that just ran
+    `npm install -g typescript`) and passes the result through a new,
+    explicit `OMNIFORGE_TSC_PATH` environment variable — added to
+    `controlled_env()`'s allowlist (not a secret, just a path, still
+    independently verified before use) so it actually reaches the
+    adapter subprocess, which previously it would not have (adapter
+    processes get `.env_clear()` plus a fixed allowlist, not the
+    parent's environment).
+  - **macOS**: not a timeout-tuning problem either, in the end — a
+    genuine race condition in `ManagedProcess::spawn`'s own readiness
+    loop. A process that exits immediately without ever printing a
+    readiness line has its "stdout closed" signal delivered by a
+    separate reader thread, racing against the main loop's own
+    `child.try_wait()` check; depending on which won, the exact same
+    real event was reported as either `E-DEVSERVER-EXITED-BEFORE-READY`
+    or `E-DEVSERVER-EXITED-EARLY` — a genuine, reproduced nondeterminism
+    in the implementation, not a flaky test. Fixed by giving the
+    reader-thread's channel a brief, bounded chance to report what it
+    actually knows before falling back to the generic "exited early"
+    diagnostic that carries no information from stdout at all.
+
 ## Unreleased — A real adapter-native `test` capability, and the rest of the CI investigation
 
 - **`rai test` now has a genuine adapter-native test capability**, not

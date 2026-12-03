@@ -77,6 +77,21 @@ echo "==> building examples/hello-go (requires a Go toolchain)"
   cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 )
 
+echo "==> building examples/hello-java (requires a JDK: javac + java)"
+if command -v javac >/dev/null 2>&1 && command -v java >/dev/null 2>&1; then
+  (
+    cd examples/hello-java
+    cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
+    cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- build backend
+    test -f dist/backend/output.txt
+    test -f dist/build-report.json
+    grep -q "Hello from hello-java" dist/backend/output.txt
+    cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
+  )
+else
+  echo "    skipped: no javac/java found on PATH"
+fi
+
 echo "==> building examples/hello-rust (requires rustc, already this project's own hard dependency)"
 (
   cd examples/hello-rust

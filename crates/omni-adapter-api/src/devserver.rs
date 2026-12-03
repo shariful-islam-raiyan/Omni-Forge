@@ -155,41 +155,76 @@ impl ManagedProcess {
 
         let ReadyCheck::StdoutLinePrefix(prefix) = ready;
 
+        // Interprets whatever the stdout-reader thread sent: a real
+        // readiness line, an unexpected line, or `None` (stdout closed --
+        // the process exited without ever printing readiness). Shared by
+        // both places below that read this channel, so the two can't
+        // disagree about what the same message means.
+        let interpret_line = |line: Option<String>, child: &mut std::process::Child| match line {
+            Some(line) if line.trim_start().starts_with(prefix.as_str()) => None,
+            Some(other) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                Some(
+                    Diagnostic::error(
+                        "E-DEVSERVER-UNEXPECTED-OUTPUT",
+                        format!(
+                            "'{label}' dev server printed an unexpected readiness line: {other:?}"
+                        ),
+                    )
+                    .with_target(label),
+                )
+            }
+            None => {
+                let _ = child.wait();
+                let stderr_text = err_rx.recv_timeout(STDERR_DRAIN_GRACE).unwrap_or_default();
+                Some(
+                    Diagnostic::error(
+                        "E-DEVSERVER-EXITED-BEFORE-READY",
+                        format!("'{label}' dev server exited before becoming ready"),
+                    )
+                    .with_target(label)
+                    .with_explanation(stderr_text),
+                )
+            }
+        };
+
         let start = Instant::now();
         loop {
             if let Ok(line) = line_rx.try_recv() {
-                return match line {
-                    Some(line) if line.trim_start().starts_with(prefix.as_str()) => {
-                        Ok(ManagedProcess {
-                            label: label.to_string(),
-                            child: Some(child),
-                        })
-                    }
-                    Some(other) => {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        Err(Diagnostic::error(
-                            "E-DEVSERVER-UNEXPECTED-OUTPUT",
-                            format!(
-                                "'{label}' dev server printed an unexpected readiness line: {other:?}"
-                            ),
-                        )
-                        .with_target(label))
-                    }
-                    None => {
-                        let _ = child.wait();
-                        let stderr_text =
-                            err_rx.recv_timeout(STDERR_DRAIN_GRACE).unwrap_or_default();
-                        Err(Diagnostic::error(
-                            "E-DEVSERVER-EXITED-BEFORE-READY",
-                            format!("'{label}' dev server exited before becoming ready"),
-                        )
-                        .with_target(label)
-                        .with_explanation(stderr_text))
-                    }
+                return match interpret_line(line, &mut child) {
+                    None => Ok(ManagedProcess {
+                        label: label.to_string(),
+                        child: Some(child),
+                    }),
+                    Some(diag) => Err(diag),
                 };
             }
             if let Ok(Some(status)) = child.try_wait() {
+                // The process has already exited. Whether that's "closed
+                // stdout without printing readiness" or "printed
+                // readiness, then exited anyway" is something only the
+                // stdout-reader thread actually knows -- it may already
+                // have that answer queued on `line_rx`, just not yet
+                // observed by the `try_recv()` above due to ordinary
+                // thread-scheduling timing (a real, reproduced race: on a
+                // loaded CI runner, this exact check sometimes won that
+                // race against the reader thread noticing EOF for a
+                // process that exits before writing anything, making this
+                // function report two different diagnostic codes for the
+                // literal same event depending on who got scheduled
+                // first). Give the reader thread a brief, bounded chance
+                // to weigh in with real information before falling back
+                // to a generic "exited early" that carries none.
+                if let Ok(line) = line_rx.recv_timeout(STDERR_DRAIN_GRACE) {
+                    return match interpret_line(line, &mut child) {
+                        None => Ok(ManagedProcess {
+                            label: label.to_string(),
+                            child: Some(child),
+                        }),
+                        Some(diag) => Err(diag),
+                    };
+                }
                 let stderr_text = err_rx.recv_timeout(STDERR_DRAIN_GRACE).unwrap_or_default();
                 return Err(Diagnostic::error(
                     "E-DEVSERVER-EXITED-EARLY",

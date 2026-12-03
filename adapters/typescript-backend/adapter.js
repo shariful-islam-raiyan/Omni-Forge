@@ -278,8 +278,23 @@ function tscActuallyCompiles(execPath, baseArgs) {
  * package -- `--package typescript -- tsc` names both the package and the
  * binary explicitly, unambiguously). Every candidate is verified with
  * `tscActuallyCompiles` before being trusted, not just probed with
- * `--version`. Returns {cmd, baseArgs} or null. */
+ * `--version`. Checks `OMNIFORGE_TSC_PATH` first, if set -- a real
+ * escape hatch for an environment (a CI runner, a locked-down machine)
+ * where this function's own discovery heuristics don't match reality;
+ * see `.github/workflows/ci.yml`'s "Install TypeScript" step for the
+ * concrete motivating case: asking npm itself (`npm root -g`, in the
+ * same shell that just ran the install, rather than guessing the prefix
+ * from inside Node afterward) is the only way that was found to be
+ * reliably correct on a real GitHub Actions `windows-latest` runner.
+ * Returns {cmd, baseArgs} or null. */
 function resolveTsc() {
+  if (process.env.OMNIFORGE_TSC_PATH) {
+    const p = process.env.OMNIFORGE_TSC_PATH;
+    if (fs.existsSync(p) && tscActuallyCompiles(process.execPath, [p])) {
+      return { cmd: process.execPath, baseArgs: [p] };
+    }
+  }
+
   // Off Windows, a direct `tsc` (if globally installed) or a bare `npx`
   // both spawn cleanly without a shell -- no special-casing needed.
   if (process.platform !== "win32") {

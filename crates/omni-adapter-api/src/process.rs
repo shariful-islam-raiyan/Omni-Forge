@@ -181,6 +181,16 @@ pub fn controlled_env() -> Vec<(String, String)> {
         "HOME",
         "USERPROFILE",
         "LocalAppData",
+        // Lets `typescript-backend`'s adapter.js skip its own PATH/npm-root
+        // discovery heuristics and use an explicitly known-good `tsc`
+        // path instead -- not a secret, just a filesystem path, and
+        // still verified (`tscActuallyCompiles`) before being trusted
+        // rather than blindly used. Added after this exact discovery
+        // logic proved unreliable in CI (see CHANGELOG.md); CI sets this
+        // right after `npm install -g typescript` by asking npm itself
+        // (`npm root -g`) in the same shell that did the install, which
+        // is the one thing actually guaranteed to be correct.
+        "OMNIFORGE_TSC_PATH",
     ]
     .iter()
     .filter_map(|key| std::env::var(key).ok().map(|v| (key.to_string(), v)))

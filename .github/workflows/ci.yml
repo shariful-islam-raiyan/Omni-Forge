@@ -71,13 +71,34 @@ jobs:
       # stable, verified install so the fast, direct-`tsc` path in
       # resolveTsc() is what actually runs, not the network-dependent
       # fallback.
+      # Installs TypeScript globally, then asks npm itself (`npm root -g`,
+      # in this exact shell, right after the install that just happened
+      # in it) where it actually went, and exports that as
+      # OMNIFORGE_TSC_PATH -- the one thing proven reliable across
+      # multiple real attempts to have adapter.js *guess* this from
+      # inside Node afterward (see CHANGELOG.md's CI investigation
+      # entries; two different guessed-path heuristics each worked on
+      # this project's own dev machine and then failed on the real
+      # windows-latest runner). `controlled_env()`'s allowlist passes
+      # this through to the adapter subprocess -- not a secret, just a
+      # path, still independently verified there before being trusted.
       - name: Install TypeScript (so typescript-backend's tests use a stable tsc, not npx's on-demand download)
-        run: npm install -g typescript
+        shell: bash
+        run: |
+          npm install -g typescript
+          TSC_ROOT="$(npm root -g)"
+          echo "OMNIFORGE_TSC_PATH=$TSC_ROOT/typescript/bin/tsc" >> "$GITHUB_ENV"
 
       - name: Install Go (required by the go-backend adapter)
         uses: actions/setup-go@v5
         with:
           go-version: "1.22"
+
+      - name: Install a JDK (required by the java-backend adapter)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
 
       # Restore-only here, deliberately split from the save step at the end
       # of this job (actions/cache/restore + actions/cache/save instead of
@@ -154,6 +175,8 @@ jobs:
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
           cd ../hello-go
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
+          cd ../hello-java
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
           cd ../hello-rust
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
           cd ../hello-windows
@@ -225,6 +248,18 @@ jobs:
           test -f dist/backend/output.txt
           test -f dist/build-report.json
           grep -q "Hello from hello-go" dist/backend/output.txt
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
+
+      - name: Build the java-backend example and verify artifacts (real javac + java execution)
+        shell: bash
+        run: |
+          cd examples/hello-java
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- build backend
+          test -f dist/backend/app/Service.class
+          test -f dist/backend/source.java
+          test -f dist/backend/output.txt
+          test -f dist/build-report.json
+          grep -q "Hello from hello-java" dist/backend/output.txt
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 
       - name: Build the rust-backend example and verify artifacts (real rustc build + execution)
