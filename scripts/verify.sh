@@ -115,6 +115,22 @@ echo "==> building examples/hello-windows (windows-desktop adapter, compiles + r
   cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 )
 
+if [ "$(uname -s 2>/dev/null | cut -c1-5)" = "MINGW" ] || [ "$(uname -s 2>/dev/null | cut -c1-3)" = "MSYS" ] || [ "${OS:-}" = "Windows_NT" ]; then
+  echo "==> building examples/hello-windows-gui (real Win32 MessageBoxW, auto-dismissed; Windows only)"
+  (
+    cd examples/hello-windows-gui
+    cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
+    cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- build windows
+    test -f dist/windows/output.txt
+    test -f dist/build-report.json
+    grep -q "GUI_SHOWN" dist/windows/output.txt
+    grep -q "GUI_DISMISSED" dist/windows/output.txt
+    cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
+  )
+else
+  echo "==> building examples/hello-windows-gui: skipped (Windows only -- MessageBoxW/user32.dll don't exist on this OS)"
+fi
+
 echo "==> building examples/hello-fullstack (both targets, requires a Python 3 toolchain)"
 (
   cd examples/hello-fullstack

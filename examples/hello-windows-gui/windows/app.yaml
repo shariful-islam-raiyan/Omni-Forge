@@ -1,0 +1,9 @@
+schema: omniforge.dev/windows-app/v1
+
+app_name: hello-windows-gui
+
+root:
+  component: ui.greeting
+  inputs:
+    title: "hello-windows-gui"
+    message: "Hello from a real Win32 MessageBoxW, built by OmniForge's windows-desktop adapter!"

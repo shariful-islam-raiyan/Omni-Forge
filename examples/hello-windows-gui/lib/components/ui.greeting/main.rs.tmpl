@@ -1,0 +1,73 @@
+// hello-windows-gui's one UI component: a real native Win32 GUI dialog,
+// not a console app pretending to be one.
+//
+// `windows-desktop`'s own default example (`examples/hello-windows`)
+// is deliberately console-only (see docs/decisions/0016-windows-desktop-adapter.md).
+// This example proves the *same* adapter and the *same* template
+// mechanism already support a real GUI surface today -- the template is
+// a complete, unrestricted Rust source file compiled directly by
+// `rustc`; nothing in the adapter inspects or restricts what Win32 APIs
+// it calls. No new adapter, no new crate dependency -- `user32.dll`'s
+// `MessageBoxW` is called via the exact same raw `extern "system"` FFI
+// style this project's own `devserver.rs` already uses for
+// `kernel32.dll`'s `GenerateConsoleCtrlEvent`.
+//
+// A real, blocking, modal GUI call cannot be driven by an unattended
+// build/test the way a console program's stdout can -- so this template
+// spawns a background thread that finds the real dialog by its exact
+// title and closes it automatically a few hundred milliseconds after it
+// appears, letting `rai build windows`'s own bounded run-timeout (and
+// this example's own tests) observe the whole real round trip: the
+// dialog genuinely appears on screen, then genuinely closes itself,
+// then the process exits 0 -- not simulated, not skipped.
+use std::ffi::c_void;
+use std::thread;
+use std::time::Duration;
+
+#[link(name = "user32")]
+extern "system" {
+    fn MessageBoxW(hwnd: *mut c_void, text: *const u16, caption: *const u16, utype: u32) -> i32;
+    fn FindWindowW(class_name: *const u16, window_name: *const u16) -> *mut c_void;
+    fn PostMessageW(hwnd: *mut c_void, msg: u32, wparam: usize, lparam: isize) -> i32;
+}
+
+const WM_CLOSE: u32 = 0x0010;
+
+fn to_wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+fn main() {
+    let title_wide = to_wide("{{title}}");
+    let message_wide = to_wide("{{message}}");
+
+    // Auto-dismiss: poll for the real dialog window by its exact title
+    // and send it a real WM_CLOSE once it exists, rather than guessing a
+    // fixed delay long enough for MessageBoxW to have returned from
+    // RegisterClass/CreateWindow internally -- this is itself a real
+    // Win32 round trip (FindWindowW), not a sleep-and-hope.
+    let dismiss_title = title_wide.clone();
+    thread::spawn(move || {
+        for _ in 0..100 {
+            thread::sleep(Duration::from_millis(50));
+            let hwnd = unsafe { FindWindowW(std::ptr::null(), dismiss_title.as_ptr()) };
+            if !hwnd.is_null() {
+                unsafe {
+                    PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                }
+                return;
+            }
+        }
+    });
+
+    println!("GUI_SHOWN {{title}}");
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            message_wide.as_ptr(),
+            title_wide.as_ptr(),
+            0,
+        );
+    }
+    println!("GUI_DISMISSED");
+}

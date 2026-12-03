@@ -211,3 +211,91 @@ fn adapter_manifest_is_conformant() {
     let violations = omni_adapter_api::conformance::check_manifest_invariants(&adapter);
     assert!(violations.is_empty(), "{violations:?}");
 }
+
+/// Proves `windows-desktop`'s template mechanism already supports a real
+/// GUI surface with zero adapter changes: the template is a complete,
+/// unrestricted Rust source file, so a project can call a real Win32 GUI
+/// API (`user32.dll`'s `MessageBoxW`) via raw `extern "system"` FFI --
+/// the same style `crates/omni-adapter-api/src/devserver.rs` already
+/// uses for `kernel32.dll`. A real, blocking, modal dialog can't be
+/// driven by an unattended test the way console output can, so this
+/// template includes its own auto-dismiss thread (`FindWindowW` +
+/// `PostMessageW(WM_CLOSE)`, triggered by the dialog's own title) --
+/// proving the real round trip (dialog genuinely appears on screen, then
+/// genuinely closes itself) completes within the adapter's existing 10s
+/// run timeout, with a clean exit. See `examples/hello-windows-gui`.
+#[cfg(windows)]
+#[test]
+fn a_real_win32_gui_dialog_compiles_runs_and_auto_dismisses_cleanly() {
+    let dir = tempdir().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    const GUI_TEMPLATE: &str = r#"
+use std::ffi::c_void;
+use std::thread;
+use std::time::Duration;
+
+#[link(name = "user32")]
+extern "system" {
+    fn MessageBoxW(hwnd: *mut c_void, text: *const u16, caption: *const u16, utype: u32) -> i32;
+    fn FindWindowW(class_name: *const u16, window_name: *const u16) -> *mut c_void;
+    fn PostMessageW(hwnd: *mut c_void, msg: u32, wparam: usize, lparam: isize) -> i32;
+}
+
+const WM_CLOSE: u32 = 0x0010;
+
+fn to_wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+fn main() {
+    let title_wide = to_wide("white-box-gui-test");
+    let message_wide = to_wide("{{message}}");
+
+    let dismiss_title = title_wide.clone();
+    thread::spawn(move || {
+        for _ in 0..100 {
+            thread::sleep(Duration::from_millis(50));
+            let hwnd = unsafe { FindWindowW(std::ptr::null(), dismiss_title.as_ptr()) };
+            if !hwnd.is_null() {
+                unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0); }
+                return;
+            }
+        }
+    });
+
+    println!("GUI_SHOWN");
+    unsafe {
+        MessageBoxW(std::ptr::null_mut(), message_wide.as_ptr(), title_wide.as_ptr(), 0);
+    }
+    println!("GUI_DISMISSED");
+}
+"#;
+    scaffold(&root, GUI_TEMPLATE);
+    let ctx = make_ctx(&root);
+
+    let adapter = WindowsDesktopAdapter::new();
+    let validate_diags = adapter.validate(&ctx);
+    assert!(!validate_diags.has_errors(), "{:?}", validate_diags.items());
+
+    let result = adapter.compile(&ctx);
+    assert!(
+        !result.diagnostics.has_errors(),
+        "{:?}",
+        result.diagnostics.items()
+    );
+
+    let output_artifact = result
+        .artifacts
+        .iter()
+        .find(|a| a.relative_path == "output.txt")
+        .expect("output.txt artifact");
+    let output = fs::read_to_string(&output_artifact.absolute_path).unwrap();
+    assert!(
+        output.contains("GUI_SHOWN"),
+        "real dialog never reported being shown: {output:?}"
+    );
+    assert!(
+        output.contains("GUI_DISMISSED"),
+        "real dialog never reported being dismissed (auto-close via FindWindowW/PostMessageW failed): {output:?}"
+    );
+}

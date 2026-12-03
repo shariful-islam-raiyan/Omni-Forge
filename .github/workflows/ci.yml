@@ -284,6 +284,22 @@ jobs:
           grep -q "Hello from hello-windows" dist/windows/output.txt
           cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
 
+      # Windows-only: user32.dll/MessageBoxW don't exist to link against
+      # on Linux/macOS -- this is the real reason for the OS gate, not a
+      # convenience skip.
+      - name: Build the windows-desktop GUI example and verify a real dialog round trip (Windows only)
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          cd examples/hello-windows-gui
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- check
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- build windows
+          test -f dist/windows/output.txt
+          test -f dist/build-report.json
+          grep -q "GUI_SHOWN" dist/windows/output.txt
+          grep -q "GUI_DISMISSED" dist/windows/output.txt
+          cargo run -q -p omni-cli --manifest-path ../../Cargo.toml -- clean
+
       - name: Build the full-stack example (both targets) and verify artifacts
         shell: bash
         run: |

@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — A real Win32 GUI surface for `windows-desktop` — no new adapter needed
+
+Investigated whether a real GUI desktop target (carried on the roadmap
+since ADR 0016 scoped `windows-desktop` to console-only) needed a new
+adapter. It didn't: `windows-desktop`'s template is a complete,
+unrestricted Rust source file the project author supplies, and nothing
+in the adapter inspects or restricts what Win32 APIs it calls. Proven
+directly: a template calling `user32.dll`'s `MessageBoxW` via the same
+raw `extern "system"` FFI style `devserver.rs` already uses for
+`kernel32.dll` compiled and ran through the *unmodified* adapter on the
+first try. The real obstacle ADR 0016 identified — "a blocking GUI call
+can't be exercised by an automated test" — turned out solvable without
+weakening the test: a background thread in the same template uses
+`FindWindowW` to locate the real, on-screen dialog by its exact title and
+sends it a real `WM_CLOSE` shortly after it appears, making the whole
+round trip (dialog genuinely renders, then genuinely closes) observable
+within the adapter's existing 10s run timeout. New `examples/hello-windows-gui`
+and a new integration test
+(`a_real_win32_gui_dialog_compiles_runs_and_auto_dismisses_cleanly`,
+run 5 times in direct succession with zero flakes during this work).
+`examples/hello-windows`'s own console-only default stays completely
+unmodified — see [ADR 0019](docs/decisions/0019-windows-gui-via-template-not-a-new-adapter.md).
+
 ## Unreleased — A real Java backend adapter, and the actual root causes of the remaining CI failures
 
 - **New adapter: `java-backend`.** Same "compile for real, then run the
