@@ -129,30 +129,38 @@ found.
 
 | Task | Status |
 |---|---|
-| Release workflow (build, checksum) design | PLANNED this session — build and validate the workflow logic |
-| Actual GitHub Release publication | NOT ATTEMPTED unless artifacts are built and verified in this pass; will report the exact blocker otherwise |
+| Release workflow (build, checksum) design | **COMPLETE** — `.github/workflows/release.yml` added; build/package/checksum logic validated by hand against a real release build on this machine (extracted archive's `rai.exe`/`omni.exe` both ran, checksum confirmed to match) |
+| Actual GitHub Release publication | **NOT ATTEMPTED**, deliberately — no tag pushed, no live run of the release workflow, no release cut. See `OMNIFORGE_FINAL_COMPLETION_REPORT.md` for exactly what would be needed to do this safely. |
 
-## 7. Everything else (CI improvements beyond Section 0, examples, CLI/DX, docs)
+## 7. Final outcome (superseding the "execution order" below)
 
-Addressed opportunistically after the above, time/budget permitting —
-see the final report for exactly what landed.
+All eight numbered steps below were completed in this session, not just
+planned. Final state, in brief (full detail in
+`OMNIFORGE_FINAL_COMPLETION_REPORT.md`):
 
----
+- **CI is genuinely green across all three OSes**, confirmed by observing
+  two consecutive live runs succeed (`07aad2f`, `51a9084`) after the real
+  root-cause fixes (fail-fast masking, Windows `tsc` resolution, a real
+  macOS `devserver` race condition, a macOS Python `socket.getfqdn()`
+  stall).
+- **Security re-audit**: no new high/critical issue; one new real
+  finding (a yanked transitive dependency, `pin-project-lite`) found by
+  a fresh `cargo audit` and fixed.
+- **Component architecture**: re-verified as already real and tested;
+  not reimplemented, per the mission's own instruction to verify
+  existing work rather than redo it.
+- **Adapter-native `rai test`**: implemented for real (`Operation::Test`
+  wire-protocol round trip, `python-backend`'s sibling-test-file
+  convention, 3 new end-to-end tests).
+- **New language adapter**: `java-backend`, real `javac`/`java`,
+  verified against a real installed JDK, 8 new tests, new
+  `examples/hello-java`.
+- **Windows GUI**: investigated and found already architecturally
+  supported by the existing `windows-desktop` adapter with zero code
+  changes — proved it with a real, auto-dismissing `MessageBoxW` example
+  and a new, repeatedly-verified-non-flaky integration test.
+- **Release workflow**: built and locally validated; not triggered live,
+  no tag pushed.
 
-## Execution order for this session
-
-1. ~~Audit baseline~~ — done.
-2. ~~Root-cause and fix CI~~ — done, pushed, awaiting live confirmation.
-3. Security re-audit (fast — mostly re-verification, see Section 1).
-4. Component architecture audit/evidence doc (fast — mostly re-verification).
-5. Adapter-native `test` operation (new real work).
-6. Java backend adapter (new real work, toolchain now available).
-7. Windows GUI investigation (new real work).
-8. Release workflow (new work, build-only).
-9. Final verification, docs, commit, push, completion report.
-
-If context runs out before step 9, this file and
-`OMNIFORGE_DEVELOPMENT_PROGRESS.md` are the resume point — check which
-steps above are marked done in the final report before resuming, and
-re-verify the live CI run's actual conclusion (don't trust a stale
-"queued"/"in_progress" status from this file).
+See `OMNIFORGE_FINAL_COMPLETION_REPORT.md` for the complete writeup,
+support matrix, and remaining work.

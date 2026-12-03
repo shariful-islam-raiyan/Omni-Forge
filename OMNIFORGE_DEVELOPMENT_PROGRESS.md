@@ -1,5 +1,23 @@
 # OmniForge — Development Progress Tracker
 
+**Superseded.** This file covered the 2026-12-02 session (CLI rename to
+`rai`, real `rai test`, CI cache-poisoning fix). That session's work is
+complete and pushed (commit `f72d472`). For the next session's work —
+CI reliability root-causing, the `java-backend` adapter, the real
+`windows-desktop` GUI capability, the release workflow, and a fresh
+security audit — see:
+
+- `OMNIFORGE_FINAL_COMPLETION_PLAN.md` — that session's task breakdown
+  and status.
+- `OMNIFORGE_FINAL_COMPLETION_REPORT.md` — the complete writeup,
+  including the support matrix and remaining work.
+
+The content below is kept as a historical record of the prior session;
+do not treat its "Next task if resuming" section as current — resume
+from the two files above instead.
+
+---
+
 Maintained for session continuity. This file records what has been
 completed in this development cycle, how it was verified, and what
 remains — so work can resume without repeating what's already done.
