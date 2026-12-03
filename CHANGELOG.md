@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased — Game-engine orchestration foundation: Godot adapter, Unreal (design-only), `rai game`
+
+Extends OmniForge from a web/backend/Android/Windows build orchestrator
+into a genuine (if early) multi-engine *game* development orchestrator.
+Godot was selected for the first verified vertical slice over Unreal
+Engine after an evidence-based comparison — see
+[ADR 0020](docs/decisions/0020-game-engine-selection.md) — because
+Unreal requires an Epic account and a 30–100GB install this development
+environment can't provide, while Godot's headless CLI and MIT license
+fit a machine whose Android SDK was already partially ready but had no
+installed game engine at all.
+
+Added: `specs/game-project.schema.json` (core-validated, like
+`android-app.schema.json`) and an additive, optional `game.entry` field
+on `omni.yaml`; `crates/omni-game-api`'s standalone `GameEngineAdapter`
+contract (explicit `supported`/`attempted`/`succeeded` outcomes —
+"unsupported" and "supported but blocked" are never faked as a
+success); `crates/omni-godot-adapter` (real toolchain discovery, real
+`run_tool`-based Godot CLI invocation, real APK/EXE artifact
+verification); `crates/omni-unreal-adapter` (real installation/
+`.uproject`/UAT discovery; every build-affecting operation reports
+BLOCKED since Unreal isn't installed here); `rai game
+init/validate/engines/doctor/dev/build/export/test`; and
+`examples/open-world-android`, an original GTA-inspired (not GTA) 3D
+vertical slice using zero external assets by design.
+
+**What was actually verified**: the full workspace test suite (24 new
+unit tests in the new crates, 9 new CLI integration tests), `cargo
+fmt`/`clippy -D warnings`, and `rai game validate`/`doctor`/`engines`/
+`build android` against both a freshly-scaffolded project and the real
+`examples/open-world-android` — including the honest failure path
+(`E-GODOT-TOOLCHAIN-MISSING`) since Godot is not installed here.
+
+**What was not verified, stated plainly**: no real Godot binary has
+run anywhere in this session — asset import, headless validation,
+Android/Windows export, and the example's own gameplay scripts have
+never been executed by a real engine. No APK was produced, installed,
+or launched. See `OMNIFORGE_GAME_DEVELOPMENT_REPORT.md` for the full,
+itemized breakdown.
+
 ## Unreleased — `cargo audit` found a real new finding: a yanked transitive dependency
 
 A fresh `cargo audit` run (part of this session's own final verification

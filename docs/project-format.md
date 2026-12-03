@@ -57,7 +57,42 @@ test:
       command: ["pytest", "tests/"]  # required; run exactly as written, no shell
       cwd: backend                   # optional; defaults to the project root
       timeout_secs: 60               # optional; default 300
+
+game:                              # optional; see "Game projects" below
+  entry: game/game.yaml
 ```
+
+## Game projects (`game:`, optional)
+
+`game.entry` points `rai game *` commands (`init`, `validate`,
+`engines`, `doctor`, `dev`, `build`, `export`, `test` — see
+[docs/game-development/overview.md](game-development/overview.md)) at a
+game-project entry file (`omniforge.dev/game-project/v1`, schema
+`specs/game-project.schema.json`), resolved safely with the same
+`safe_join` every other entry path in this project uses.
+
+This is **deliberately not** a `targets.<name>.entry` the way
+`android/app.yaml`/`web/app.yaml` are: a real Godot or Unreal project
+describes a whole engine-owned project tree (scenes, scripts, a
+`.uproject`), not an OmniForge *component* `rai build android` would
+resolve against. Routing it through the same `targets:`/component-
+resolver machinery would mean inventing a fake component just to
+satisfy a model that doesn't fit. `game.entry` is a new, additive,
+optional top-level field instead — a project with no `game:` block
+validates exactly as it did before this field existed, and a project
+using `rai game *` does not need any `targets:` entry enabled at all
+(see `examples/open-world-android/omni.yaml`, whose only `targets:`
+entry is a disabled placeholder required only because `targets:` must
+be non-empty).
+
+Unlike `android/app.yaml` (core-validated) and `backend/service.json`
+(adapter-owned, not core-validated), `game.yaml` is core-validated —
+the same precedent `android-app.schema.json` set — because the mission
+this feature was built for explicitly requires configuration to be
+validated before any engine build starts, with actionable errors. See
+[docs/game-development/overview.md](game-development/overview.md) and
+[ADR 0020](decisions/0020-game-engine-selection.md) for the full
+design rationale.
 
 `project.framework` and `project.metadata` are both entirely optional and
 read by nothing in the loader, resolver, or any adapter — they exist only

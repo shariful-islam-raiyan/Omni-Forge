@@ -40,6 +40,8 @@ protocol.
 - [Example walkthrough: a static site](#example-walkthrough-a-static-site)
 - [Node.js backend walkthrough](#nodejs-backend-walkthrough)
 - [Full-stack walkthrough: web + Python backend](#full-stack-walkthrough-web--python-backend)
+- [Android walkthrough: a real, built APK](#android-walkthrough-a-real-built-apk)
+- [Game development: a real 3D open-world Android vertical slice](#game-development-a-real-3d-open-world-android-vertical-slice)
 - [Adapter architecture and extension guide](#adapter-architecture-and-extension-guide)
 - [Components and the API contract format](#components-and-the-api-contract-format)
 - [Building, developing, testing, and cleaning](#building-developing-testing-and-cleaning)
@@ -230,6 +232,10 @@ resource this project doesn't have yet.
 | iOS target | Planned | Vocabulary only, no adapter — genuinely requires a macOS/Xcode environment this project's development machine (Windows) does not have |
 | Additional language adapters (C/C++/Kotlin/Dart/Swift/COBOL) | Planned | `ProcessAdapter` is language-neutral and reusable — proven by `node-backend`/`typescript-backend`/`go-backend`/`rust-backend`/`java-backend` (above); each of these others needs a toolchain this development machine does not have |
 | Real OpenAPI 3.1 document support | Planned | The current contract format is deliberately smaller and custom instead — see [ADR 0008](docs/decisions/0008-api-contract-is-a-custom-format.md) |
+| Game project schema + `GameEngineAdapter` contract (`rai game *`) | Implemented | `specs/game-project.schema.json`, `crates/omni-game-api`; see [docs/game-development/overview.md](docs/game-development/overview.md) |
+| `godot` game-engine adapter | Implemented; engine-invocation **verification Blocked** | Real toolchain discovery, structural validation, and artifact verification all tested now; real Godot CLI invocation untested — Godot is not installed on this development machine. See [ADR 0020](docs/decisions/0020-game-engine-selection.md) |
+| `unreal` game-engine adapter | Implemented (detection/`.uproject` validation only); every build-affecting operation **Blocked** | No Unreal Engine installation in this environment — see ADR 0020 |
+| `examples/open-world-android` (original GTA-inspired vertical slice) | Implemented; **run-verification Blocked** | Real Godot project files (world, player, vehicle, NPCs, mission, mobile HUD, save/load) that have not been opened/run in a real Godot editor this session |
 
 The full, continuously-updated, item-by-item table (every row backed by a
 file and a test) is [docs/roadmap.md](docs/roadmap.md) — treat this
@@ -249,6 +255,14 @@ README's table as a summary, that one as the source of truth.
 | `android` | `android-gradle` | **Implemented** (Windows verified; macOS/Linux unverified) | A real, debug-signed APK — requires a real local Android SDK, JDK, and a discoverable Gradle distribution (`rai doctor` reports exactly what was found); see [ADR 0011](docs/decisions/0011-android-gradle-adapter.md) |
 | `windows` | `windows-desktop` | **Implemented** (Windows verified) | A real native Windows executable (PE32+), compiled by a real `rustc` and genuinely run — console only, no GUI window; requires a Rust toolchain on `PATH` (always true if you can build `rai` itself); see [ADR 0016](docs/decisions/0016-windows-desktop-adapter.md) |
 | `ios`, `linux`, `macos` | — | **Not implemented** | These are valid target *names* (so `omni.yaml` won't reject them for existing), but enabling one with no adapter correctly fails with `E-BUILD-ADAPTER-UNAVAILABLE` rather than pretending to succeed |
+
+Game-engine orchestration (`rai game *`, not routed through `targets:` —
+see [docs/game-development/overview.md](docs/game-development/overview.md)):
+
+| Engine | Adapter | Status | What it actually produces |
+|---|---|---|---|
+| Godot | `godot` | **Implemented**; engine-invocation verification **Blocked** (Godot not installed here) | Structural validation and artifact inspection work now; a real Android/Windows export requires a real local Godot install, which this development machine doesn't have |
+| Unreal | `unreal` | **Implemented** (detection/`.uproject` validation only) | Every build-affecting operation reports BLOCKED — no Unreal installation in this environment |
 
 OmniForge's vocabulary is intentionally broader than its current adapter
 set — see [Explicitly unsupported / planned](#explicitly-unsupported--planned).
@@ -647,6 +661,39 @@ reports exactly what's missing if the build can't run. See
 [examples/hello-android/README.md](examples/hello-android/README.md) for
 exactly what's verified vs. not (no emulator/device install, no release
 signing, no `.aab`).
+
+## Game development: a real 3D open-world Android vertical slice
+
+OmniForge orchestrates real game engines — **it is not a replacement
+for Unreal Engine or Godot**, and does not render, simulate physics, or
+play audio itself. Godot was selected for the first verified vertical
+slice after an evidence-based comparison against Unreal (see
+[`docs/decisions/0020-game-engine-selection.md`](docs/decisions/0020-game-engine-selection.md));
+Unreal gets a real but detection/design-only adapter since installing
+it requires an Epic account and a 30–100GB download this development
+environment can't provide.
+
+```sh
+cd examples/open-world-android
+rai game validate        # schema + structural validation, no engine needed
+rai game doctor          # checks whether a real local Godot install is found
+rai game engines         # lists both engine adapters' capabilities
+rai game build android   # real export attempt (needs Godot + export templates)
+```
+
+`examples/open-world-android` is an original, GTA-inspired (not GTA —
+no copyrighted characters, maps, or assets) vertical slice: a small
+procedural city district, a third-person player, one drivable vehicle
+with real wheel physics, a few NPCs, one "package run" mission, and a
+procedurally-built mobile touch HUD, using zero external/downloaded
+assets by design. **Godot is not installed on this project's own
+development machine**, so the real engine has never opened or run this
+content in this session — its own README states exactly what's
+verified (the schema/CLI layer) versus not (anything requiring the real
+binary). See [docs/game-development/overview.md](docs/game-development/overview.md)
+for the full picture, including the `GameEngineAdapter` contract,
+Android export requirements, open-world architecture, mobile
+performance profiles, the asset pipeline, and troubleshooting.
 
 ## Adapter architecture and extension guide
 

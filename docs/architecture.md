@@ -52,6 +52,15 @@ one piece of machinery every out-of-process adapter — not just
   self-contained, but the adapter itself genuinely runs as a separate OS
   process with its own Python interpreter.
 
+**Game-engine adapters** (`crates/omni-game-api`, `crates/omni-godot-adapter`,
+`crates/omni-unreal-adapter`) — a deliberately separate category: a
+`GameEngineAdapter` is not an `Adapter` and is not dispatched by the
+orchestrator below, because a real Godot/Unreal project is a whole
+engine-owned project tree, not a set of OmniForge components. Driven
+instead by new `rai game *` commands and `omni.yaml`'s additive,
+optional `game.entry` field. See
+[docs/game-development/overview.md](game-development/overview.md).
+
 **Build orchestrator** (`crates/omni-cli/src/orchestrator.rs`) — the part
 that actually ties a loaded project, discovered components, and the
 adapter registry together into one target's build: resolve → (validate |
