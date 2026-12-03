@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased — Closed the `rai game *` CLI documentation gap
+
+`rai game init/validate/engines/doctor/dev/build/export/test/info/
+assets/templates` had been real, tested code since the game-engine
+orchestration foundation landed, but `docs/cli-reference.md` and the
+root README's CLI table never mentioned any of it — the full 11-command
+family was entirely undocumented. Closed that gap: `docs/cli-reference.md`
+now documents every `rai game` subcommand (syntax, prerequisites, exit
+codes, limitations) plus a per-engine capability matrix (godot/unreal/
+bevy/unity × detect/validate/import/headless-validate/editor/android/
+windows/tests/artifact-inspect) sourced directly from each adapter's own
+`game_capabilities()`, not assumed. The root README gained a matching
+`rai game` row in its CLI command table.
+
+While auditing the capability claims, re-ran the real, gated
+`OMNIFORGE_RUN_BEVY_E2E=1` end-to-end test for `examples/bevy-2d-
+platformer` fresh (2026-12-03) to confirm its "built and launched" claim
+still holds rather than trusting prior-session text verbatim, and
+corrected `examples/bevy-3d-thirdperson`'s status to state plainly that
+it was verified once, manually, when added -- unlike
+`bevy-2d-platformer`, it has no repeatable automated E2E test covering
+it yet. Neither README nor `rai game templates`'s own output should
+claim more automated verification than actually exists.
+
+Added `crates/omni-cli/tests/doc_coverage.rs`: a test that walks the
+real `clap` command tree (not a hand-maintained list, so it can't drift
+from `lib.rs`) and asserts every subcommand, at every nesting depth,
+has its name mentioned somewhere in `docs/cli-reference.md` --
+confirmed against the pre-fix doc content that it would have caught
+this exact regression.
+
+**What was verified**: the new test passes against the updated docs and
+was confirmed to fail against the prior doc content (the two newly-
+documented words it checks for were absent there); full workspace suite
+(`cargo test --workspace --no-fail-fast`), `cargo fmt --check`, and
+`cargo clippy --workspace --all-targets -- -D warnings` all green.
+
 ## Unreleased — Version provenance for every generated project: `omniforge.lock`, `PROJECT_INFO.md`, `rai project info/version/doctor/upgrade`
 
 Every project `rai create` scaffolds now records the exact OmniForge

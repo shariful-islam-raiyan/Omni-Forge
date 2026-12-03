@@ -135,6 +135,137 @@ link, exactly one `<h1>`, every `<img>` apparently has `alt=`, not marked
 The same checks as `seo check`, but always exits 0 — informational only,
 for a dashboard or a non-blocking CI step.
 
+## `rai game init|validate|engines|doctor|dev|build|export|test|info|assets|templates`
+
+Game-engine orchestration — a separate CLI surface from `rai build
+<target>` above, because a real Godot/Unreal/Bevy/Unity project is not
+decomposed into OmniForge components the way a `web`/`backend` target
+is; see [docs/game-development/overview.md](game-development/overview.md)
+("Why `rai game *` doesn't go through `rai build <target>`") for the
+full reasoning. Every `rai game` command works directly against
+a `GameEngineAdapter`, driven by `omni.yaml`'s optional `game: { entry:
+<path-to-game.yaml> }` field. If that field is absent, every `rai game`
+command except `engines` and `templates` fails with a clear message
+telling you to run `rai game init` first.
+
+Four engines compile into this CLI today — **godot**, **unreal**,
+**bevy**, **unity** — but they do not all support the same operations.
+Capabilities are declared per adapter and checked by `rai game engines`,
+not assumed:
+
+| Capability | godot | unreal | bevy | unity |
+|---|---|---|---|---|
+| Detect installation / version | yes / yes | yes / no | yes / yes | yes / yes |
+| Validate project structurally | yes | yes | yes | yes |
+| Import assets | yes | no | no | no |
+| Headless validate | yes | no | yes | no |
+| Launch editor (`rai game dev`) | yes (real `godot --editor`) | no | yes (`cargo run` — bevy has no separate editor binary) | no |
+| Build Android | yes | no | no | no |
+| Build Windows | yes | yes | no | no |
+| Run tests | yes | no | yes | no |
+| Inspect built artifact | yes | yes | yes | yes |
+
+"No" above means the adapter itself never claims the capability — `rai
+game` reports that honestly as unsupported, not as a failure. A "yes"
+capability can still fail at runtime if the real engine isn't installed
+on this machine (reported as `BLOCKED`/`MISSING`, never as a silent
+fake success) — run `rai game doctor` or `rai game engines` to check
+before relying on one. In this repository's own development
+environment, **only the backend adapters' real toolchain checks and
+Godot's/Bevy's structural (non-engine) checks have actually been
+exercised against real output** — Godot, Unreal, and Unity engine
+binaries are not installed here, so their real build/import/headless
+paths are implemented and unit-tested but not run-verified on this
+machine. See [docs/game-development/overview.md](game-development/overview.md#status-honestly)
+for the full, dated implemented-vs-verified table, and
+[docs/game-development/troubleshooting.md](game-development/troubleshooting.md)
+for the complete error-code reference (`E-GODOT-*`, `E-BEVY-*`,
+`E-UNITY-*`, `E-UNREAL-*`, `E-GAME-*`) — not duplicated here.
+
+- **`rai game init`** — scaffolds a minimal, real (if deliberately
+  tiny) Godot project in `game/` under the current `rai` project:
+  `game.yaml`, `project.godot`, `world/main.tscn` (one empty 3D scene),
+  and `export_presets.cfg` (placeholder Android + Windows Desktop
+  presets). Prints the `game: { entry: game/game.yaml }` block to add to
+  `omni.yaml` by hand — it does not edit `omni.yaml` for you. Fails if
+  `omni.yaml` already has a `game` block, or if `game/` can't be
+  created. Always scaffolds Godot; to use unreal/bevy/unity instead,
+  hand-write `game.yaml` (see [the schema](../specs/game-project.schema.json))
+  and point `game.entry` at it yourself.
+  ```sh
+  rai game init
+  # Scaffolded a minimal Godot game project at '<project>/game'.
+  # Add this to your omni.yaml to finish wiring it up:
+  #
+  # game:
+  #   entry: game/game.yaml
+  #
+  # Then run 'rai game validate'.
+  ```
+- **`rai game validate [--json]`** — schema- and structurally-validates
+  the configured `game.yaml` and project tree via the configured
+  engine's adapter. No engine binary required — this is pure
+  file/schema inspection. Exit 1 on any validation error.
+- **`rai game engines [--json]`** — lists every compiled-in engine
+  adapter's declared capabilities (the table above) and whether it's
+  actually installed on *this* machine right now. Works with no
+  `rai` project at all — useful before running `rai game init`. Always
+  exits 0 (informational).
+- **`rai game doctor`** — if a game project is configured, checks
+  whether *that* project's specific engine is actually installed
+  (exit 1 if not); if no game project is configured yet, falls back to
+  printing every engine's detection status (same data as `engines`,
+  always exit 0 in that fallback case). Distinct from the top-level
+  `rai doctor` (Rust toolchain + regular adapters) and from `rai project
+  doctor` (version provenance) — three different "doctor"s checking
+  three different things.
+- **`rai game dev`** — launches the real engine editor (godot) or the
+  closest real equivalent (`cargo run` for bevy) for the configured
+  project. Fails with a clear diagnostic if the engine isn't installed,
+  or exits 1 immediately for unreal/unity (declared unsupported).
+- **`rai game build <android|windows> [--release]`** — the full
+  pipeline for one platform: validate → detect engine → import assets →
+  headless validate → export → write `dist/game/<platform>/
+  build-report.json`. Fails fast (exit 1) at the first failing step,
+  including if `<platform>` isn't in the project's own
+  `target_platforms` list. `--release` requests a release (vs. debug)
+  export; whether that's actually signed depends on the project's
+  `build_profiles.release.signing` setting (`none`/`debug_keystore`/
+  `release_keystore` — see the [schema](../specs/game-project.schema.json)) and the engine's real export
+  configuration (e.g. Godot's `export_presets.cfg`) — `rai` does not
+  fabricate a signing identity for you.
+  ```sh
+  rai game build android            # debug export
+  rai game build windows --release  # release export
+  ```
+- **`rai game export android|windows [--release]`** — a convenience
+  alias: `rai game export android` is exactly `rai game build android`
+  (and the `windows` variant likewise).
+- **`rai game test`** — runs the project's configured `test.command`
+  (see the schema), if any. If the engine adapter doesn't support test
+  execution at all (unreal, unity today), prints that and exits 0 — not
+  a failure, just "nothing to run here." If nothing is configured,
+  exits 0. Exits 1 only on an actual test-command failure or a missing
+  real prerequisite.
+- **`rai game info [--json]`** — a real, concise summary of the loaded
+  `game.yaml` (name, engine+version, game type, target platforms, main
+  scene, Android package/label if configured, rendering profile,
+  performance target). No engine binary needed.
+- **`rai game assets [--json]`** — real filesystem inspection of the
+  project's declared assets directory: file count, total size, and a
+  check against an optional `assets.max_size_mb` budget (informational
+  only — never enforced at build time). Exits 1 only if a budget is
+  configured and exceeded; reports "doesn't exist yet" (exit 0) if the
+  directory is simply missing.
+- **`rai game templates [--json]`** — lists the real starter templates
+  shipped in this repository's `examples/` tree, each with an honest,
+  per-template verification note (e.g. "engine execution BLOCKED — Godot
+  not installed" vs. "built successfully with a real `cargo build`").
+  **Does not copy a template into a new project directory** — it is a
+  listing only, not a scaffolding command (a known, documented gap, not
+  a bug). To actually use one, copy its `examples/<id>` directory
+  yourself.
+
 ## `rai project info|version|doctor|upgrade`
 
 Inspects or maintains a project's `omniforge.lock` version provenance.

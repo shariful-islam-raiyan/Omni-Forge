@@ -43,9 +43,12 @@ parts have been run-verified and which have not.
   for the full comparison and why Godot was chosen for the first
   verified vertical slice.
 - **`rai game *`** — the CLI surface: `init`, `validate`, `engines`,
-  `doctor`, `dev`, `build <platform>`, `export android|windows`, `test`.
-  Every command performs real work; see [`cli-reference.md`](../cli-reference.md)
-  if it gets updated, or `crates/omni-cli/src/commands/game.rs` directly.
+  `doctor`, `dev`, `build <platform>`, `export android|windows`, `test`,
+  `info`, `assets`, `templates`. Every command performs real work; see
+  [`cli-reference.md`](../cli-reference.md#rai-game-initvalidateenginesdoctordevbuildexporttestinfoassetstemplates)
+  for the full per-command reference (arguments, prerequisites, exit
+  codes, per-engine capability matrix), or
+  `crates/omni-cli/src/commands/game.rs` directly for the implementation.
 - **`examples/open-world-android`** — the original, GTA-inspired (not
   GTA) vertical slice: a small procedural city district, a third-person
   player, one drivable vehicle, NPCs, one mission, a mobile touch HUD,

@@ -629,14 +629,14 @@ const TEMPLATES: &[TemplateInfo] = &[
         engine: "bevy",
         genre: "2d-platformer",
         path: "examples/bevy-2d-platformer",
-        verified: "Built successfully with a real 'cargo build' this session (see its own README)",
+        verified: "Real 'cargo build' + launch, covered by a repeatable gated E2E test (OMNIFORGE_RUN_BEVY_E2E=1, crates/omni-bevy-adapter/tests/compile.rs) -- not run on every default 'cargo test'",
     },
     TemplateInfo {
         id: "bevy-3d-thirdperson",
         engine: "bevy",
         genre: "3d-third-person",
         path: "examples/bevy-3d-thirdperson",
-        verified: "Built successfully with a real 'cargo build' this session (see its own README)",
+        verified: "Real 'cargo build' + launch verified once, manually, when this template was added (see its own README) -- not yet covered by an automated E2E test the way bevy-2d-platformer is",
     },
 ];
 
