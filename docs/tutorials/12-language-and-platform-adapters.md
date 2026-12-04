@@ -104,4 +104,4 @@ one (see [37 — Creating a custom adapter](37-creating-a-custom-adapter.md)).
 - [24 — The Python adapter](24-the-python-adapter.md), [25 — Node.js and JavaScript integration](25-nodejs-and-javascript-integration.md)
 - [37 — Creating a custom adapter](37-creating-a-custom-adapter.md)
 - [docs/architecture.md](../architecture.md), [docs/adapter-protocol.md](../adapter-protocol.md)
-- [README.md's adapter architecture and extension guide](../../README.md#adapter-architecture-and-extension-guide)
+- [README.md's adapter architecture and extension guide](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#adapter-architecture-and-extension-guide)

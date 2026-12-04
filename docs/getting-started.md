@@ -147,7 +147,7 @@ cat dist/web/index.html
 dependency and `composes` it into a `nav` slot; `page.html.tmpl` uses
 `{{nav}}` like any other placeholder, but its value is `ui.navbar`'s own
 real, rendered, escaped HTML — not copy-pasted markup. See
-[`examples/navbar-demo/README.md`](../examples/navbar-demo/README.md) and
+[`examples/navbar-demo/README.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/navbar-demo/README.md) and
 [decisions/0010-component-composition-via-slots.md](decisions/0010-component-composition-via-slots.md).
 
 ## 8. When something fails

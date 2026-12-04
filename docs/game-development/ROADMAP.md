@@ -68,6 +68,6 @@ version of each would improve every genre guide's realism at once.
 
 This file is a summary. The authoritative, continuously-updated,
 per-item status matrix is
-[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
 at the repository root — check that first for the current state of
 any specific item mentioned here.

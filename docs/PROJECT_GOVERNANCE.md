@@ -32,7 +32,7 @@ by surprise.
   existing ADR's conclusion should update that ADR rather than
   silently contradicting it elsewhere.
 - **Feature/roadmap priority** is tracked honestly in
-  [docs/roadmap.md](roadmap.md) and the root [ROADMAP.md](../ROADMAP.md) —
+  [docs/roadmap.md](roadmap.md) and the root [ROADMAP.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/ROADMAP.md) —
   see those for current priority, not a separate, undocumented backlog.
 
 ## GitHub's actual permission model (stated plainly)
@@ -96,7 +96,7 @@ name is recorded as *that project's* author
 `project_author`); OmniForge's own `project.framework.creator` block
 always continues to credit its original creator regardless of that
 flag (see [docs/versioning.md](versioning.md#framework-version-vs-project-version)
-and the [README's installation section](../README.md)). Governance of
+and the [README's installation section](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md)). Governance of
 the OmniForge project itself — who can merge, who can grant access, who
 makes design decisions — is a separate question entirely from that
 attribution convention.
@@ -105,4 +105,4 @@ attribution convention.
 
 - [docs/PULL_REQUEST_GUIDE.md](PULL_REQUEST_GUIDE.md) — the real review and merge process.
 - [docs/MAINTAINERS_GUIDE.md](MAINTAINERS_GUIDE.md) — written for whoever has merge rights.
-- [SECURITY.md](../SECURITY.md) — private vulnerability reporting, separate from this governance process.
+- [SECURITY.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/SECURITY.md) — private vulnerability reporting, separate from this governance process.

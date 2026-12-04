@@ -11,7 +11,7 @@ relates to specific other tools, see [COMPARISON.md](COMPARISON.md).
 Every benefit below is labeled with the same status vocabulary used
 throughout this project's docs (see
 [COMPARISON.md](COMPARISON.md#what-omniforge-actually-is-in-one-paragraph)
-and the [README's status table](../README.md#current-implementation-status)):
+and the [README's status table](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#current-implementation-status)):
 **Implemented** (real code, passing tests), **Verified** (implemented,
 and a real external toolchain actually produced a real artifact),
 **Partial**, or **Planned**. As of this writing, the workspace's test
@@ -29,17 +29,17 @@ adapter implements it per target, and one CLI (`rai`) drives every one
 of them: `rai build all`, `rai dev`, `rai test`, `rai clean`.
 
 Concretely, this is not a claim about *potential* — it's demonstrated
-by [`examples/hello-fullstack`](../examples/hello-fullstack) (a `web` +
+by [`examples/hello-fullstack`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-fullstack) (a `web` +
 `backend` target pair, build/dev/test all going through the same CLI)
-and [`examples/bevy-2d-platformer`](../examples/bevy-2d-platformer)
+and [`examples/bevy-2d-platformer`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/bevy-2d-platformer)
 (where `rai game build windows` coordinates a target that's "just
 Cargo" underneath, through the exact same CLI shape as the web/backend
-targets). See [README.md's architecture overview](../README.md#architecture-overview).
+targets). See [README.md's architecture overview](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#architecture-overview).
 
 **What you still need**: the real per-language toolchain for every
 target you enable — Python/Node/Go/Rust/a JDK for backends, a full
 Android SDK/JDK/Gradle for `android`, a Rust toolchain for `windows`
-(see [Requirements and prerequisites](../README.md#requirements-and-prerequisites)).
+(see [Requirements and prerequisites](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#requirements-and-prerequisites)).
 OmniForge coordinates; it does not remove the need to install anything.
 
 ## 2. A real adapter architecture, not a monolith — Implemented
@@ -98,7 +98,7 @@ auto-pick a free ephemeral port unless pinned via `omni.yaml` or
 Without this, starting a frontend dev server and a backend dev server
 is two terminals, two manually-tracked ports, and your own script (if
 you wrote one) for shutting both down cleanly. See the README's
-[comparison table](../README.md#how-this-differs-from-using-each-tool-directly)
+[comparison table](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#how-this-differs-from-using-each-tool-directly)
 for the condensed before/after.
 
 ## 5. A real, content-addressed local build cache — Implemented
@@ -184,7 +184,7 @@ Rust or as a script speaking the wire protocol, and running it through
 `omni_adapter_api::conformance::check_manifest_invariants` — the same
 checker every shipped adapter's own test suite calls. `rai adapter
 validate <path>` lets you check a manifest's shape before registering
-anything. See [README.md's extension guide](../README.md#adapter-architecture-and-extension-guide).
+anything. See [README.md's extension guide](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#adapter-architecture-and-extension-guide).
 
 **What's still missing**: a scaffolded "Adapter SDK" crate or `rai
 adapter create` command (tracked as Planned, not claimed otherwise),
@@ -205,7 +205,7 @@ same discipline: Unreal/Unity's build-affecting operations report
 `BLOCKED` with the exact missing prerequisite, never a fabricated
 success, when the real engine isn't installed. This is a genuine,
 load-bearing design value of the project — see
-[README.md's "Honest status over impressive claims"](../README.md#vision-and-design-philosophy) —
+[README.md's "Honest status over impressive claims"](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#vision-and-design-philosophy) —
 not incidental to it.
 
 ## 12. A documentation-coverage test that catches real drift — Implemented
@@ -247,7 +247,7 @@ to update docs by hand" pattern.
   Bazel-class tooling, not OmniForge.
 - **Ecosystem maturity is genuinely early.** No prebuilt binaries/
   releases yet (build from source via Cargo — see
-  [installation instructions](../README.md#installation)), no
+  [installation instructions](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#installation)), no
   third-party adapter ecosystem, pre-1.0 versioning (see
   [versioning.md](versioning.md)). Treat it as what the README already
   says it is: real, tested, and narrow — not a mature, broadly-adopted

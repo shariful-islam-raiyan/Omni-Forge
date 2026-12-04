@@ -99,7 +99,7 @@ housekeeping, it's a build-breaking requirement. Add:
   following the existing sections' format (syntax, what it validates/
   writes, exit-code semantics, a worked example).
 - A new row in the root `README.md`'s
-  ["CLI command reference"](../README.md#cli-command-reference) table.
+  ["CLI command reference"](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#cli-command-reference) table.
 - If relevant, a mention in `docs/roadmap.md`'s "CLI" table.
 
 ## 7. Help text sanity-check

@@ -37,7 +37,7 @@ are **unchanged** — only the compiled CLI binary's name changed.
 ## Backward compatibility: the `omni` command still works
 
 Installing OmniForge (via any method in the README's
-[Installation](../README.md#installation) section) installs **two**
+[Installation](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#installation) section) installs **two**
 binaries from the same `omni-cli` crate, sharing 100% of the same command
 logic — there is no second implementation to keep in sync:
 

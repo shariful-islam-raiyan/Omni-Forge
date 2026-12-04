@@ -7,7 +7,7 @@ both, read this page top to bottom before jumping into a genre guide.
 **One honest sentence to start with**: OmniForge orchestrates real
 game engines; it does not replace them, and nothing documented here
 has produced a finished, shippable game. What exists is a real
-foundation — see [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+foundation — see [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
 at the repository root for the exact, current, itemized state.
 
 ## 1. What game development means
@@ -64,7 +64,7 @@ and [`ENGINE-COMPARISON.md`](ENGINE-COMPARISON.md).
 
 ## 6. How to choose a game genre
 
-Browse [`docs/game-types/`](../game-types/) — 20 guides, one per
+Browse [`docs/game-types/`](../game-types/README.md) — 20 guides, one per
 genre, each with an engine recommendation and an honest "what's
 implemented vs. planned" breakdown. If you want the project's own
 flagship target, go straight to
@@ -107,7 +107,7 @@ below.
 ## 10. How to add assets, develop gameplay, test, build, optimize, and publish
 
 - Assets: [`ASSET-PIPELINE.md`](ASSET-PIPELINE.md)
-- Gameplay systems: [`docs/game-systems/`](../game-systems/) (20 guides)
+- Gameplay systems: [`docs/game-systems/`](../game-systems/README.md) (20 guides)
 - Testing: `rai game test`, plus each genre/system guide's own Testing
   section
 - Building for Android: [`ANDROID-SETUP.md`](ANDROID-SETUP.md) +
@@ -118,7 +118,7 @@ below.
   [`docs/game-systems/performance-optimization.md`](../game-systems/performance-optimization.md)
 - Publishing: **not covered** — no example in this repository has
   reached a publishable state; see
-  [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+  [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
 
 ## 11. Example projects / starter templates
 
@@ -151,5 +151,5 @@ writing:
 
 - [`FAQ.md`](FAQ.md) · [`TROUBLESHOOTING.md`](troubleshooting.md) ·
   [`ROADMAP.md`](ROADMAP.md) · [`GAME-ARCHITECTURE.md`](GAME-ARCHITECTURE.md)
-- [`../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md) —
+- [`../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md) —
   the authoritative, current feature-by-feature status matrix.

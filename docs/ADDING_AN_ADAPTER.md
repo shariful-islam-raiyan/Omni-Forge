@@ -48,7 +48,7 @@ list of `Artifact`s (relative + absolute path pairs) plus `Diagnostics`.
 ## The three implementation styles
 
 Already summarized in
-[README.md's extension guide](../README.md#adapter-architecture-and-extension-guide)
+[README.md's extension guide](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#adapter-architecture-and-extension-guide)
 — pick whichever fits your real toolchain:
 
 1. **In-process** (`web-static`): implement the trait directly in Rust,
@@ -82,7 +82,7 @@ Already summarized in
    (see [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md) for that shape).
 
 2. **Write `adapter.yaml`**, validated against
-   [`specs/adapter.schema.json`](../specs/adapter.schema.json): `id`,
+   [`specs/adapter.schema.json`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/specs/adapter.schema.json): `id`,
    `version`, `protocol`, and `capabilities` (`targets`,
    `component_kinds`, `operations`, `requires`). Get this wrong and
    `rai adapter validate <path>` catches it before you write any Rust.
@@ -118,7 +118,7 @@ Already summarized in
    this list, decides what `rai` can build.
 
 6. **Write tests. This is mandatory, not optional.** Per
-   [CONTRIBUTING.md](../CONTRIBUTING.md) and README.md's own vision
+   [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md) and README.md's own vision
    ("Honest status over impressive claims" — a feature is "Implemented"
    only once it has a passing test exercising the real thing), a new
    adapter without a real end-to-end test exercising a real toolchain

@@ -10,7 +10,7 @@ behavior staying predictable.
 ## The one rule that overrides everything else here
 
 **The core must stay language-neutral, permanently.** Per
-[CONTRIBUTING.md](../CONTRIBUTING.md)'s ground rules: no parsing of
+[CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md)'s ground rules: no parsing of
 JavaScript/Python/Go/Rust/Dart/COBOL source for ordinary orchestration.
 If your feature needs to understand something about a specific target
 language's syntax, it belongs in an adapter, not here — this is an

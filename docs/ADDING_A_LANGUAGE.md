@@ -3,7 +3,7 @@
 This is the concrete, source-grounded workflow for adding a new
 backend-language adapter — e.g. a hypothetical Ruby or PHP adapter (used
 here only as a placeholder name; neither is actually planned beyond what
-[README.md's "Explicitly unsupported / planned"](../README.md#explicitly-unsupported--planned)
+[README.md's "Explicitly unsupported / planned"](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#explicitly-unsupported--planned)
 already says). It is written against how the six real backend adapters
 that exist today actually work: `python-backend`, `node-backend`,
 `typescript-backend`, `go-backend`, `rust-backend`, `java-backend`. Read
@@ -65,7 +65,7 @@ result).
    than hand-rolling detection again in your own script.
 
 3. **Write `adapter.yaml`.** Validated against
-   [`specs/adapter.schema.json`](../specs/adapter.schema.json): `id`
+   [`specs/adapter.schema.json`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/specs/adapter.schema.json): `id`
    (lowercase-kebab-case), `version` (semver), `protocol`
    (`out-of-process/v1` for this family), `capabilities.targets`
    (almost certainly just `backend`), `capabilities.component_kinds`
@@ -168,6 +168,6 @@ result).
 You are not teaching `omni-core` anything about your new language —
 `omni-core` never parses JavaScript, Python, Go, or any other target
 language, and that stays true after your change (see
-[CONTRIBUTING.md](../CONTRIBUTING.md)'s ground rules). All of the
+[CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md)'s ground rules). All of the
 language-specific work above lives in the adapter script and its Rust-
 side embedding, never in `omni-core` or `omni-adapter-api`.

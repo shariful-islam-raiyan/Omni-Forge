@@ -11,13 +11,13 @@ No, on two counts. First, it's an original vertical slice (no
 copyrighted GTA content of any kind), not a clone. Second, it has
 never actually been run in a real Godot editor on this project's
 development machine — see
-[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
 for the exact, current verification status.
 
 **Which engine should I actually use?**
 If you want to start right now with zero installs: Bevy. Otherwise,
 see [`ENGINE-COMPARISON.md`](ENGINE-COMPARISON.md) for the full
-breakdown and [`docs/game-types/`](../game-types/) for genre-specific
+breakdown and [`docs/game-types/`](../game-types/README.md) for genre-specific
 recommendations.
 
 **Why isn't Unreal/Unity "really" supported?**
@@ -62,7 +62,7 @@ project needs — see
 
 **Is there a mission-scripting language, a dialogue tree editor, an
 inventory system, etc.?**
-No — see [`docs/game-systems/`](../game-systems/) for exactly which
+No — see [`docs/game-systems/`](../game-systems/README.md) for exactly which
 systems are real vs. planned. Several (inventory, combat, wanted
 system, audio, animation, multiplayer, weather, day/night) are fully
 planned, zero-code design docs today, stated as such plainly.

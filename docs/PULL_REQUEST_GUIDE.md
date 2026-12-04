@@ -43,7 +43,7 @@ re-runs automatically.
 ## The real review bar
 
 This isn't a generic "looks good to me" review. From
-[CONTRIBUTING.md](../CONTRIBUTING.md)'s ground rules, a reviewer is
+[CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md)'s ground rules, a reviewer is
 specifically checking:
 
 - **The core stays language-neutral.** If your change adds any
@@ -69,7 +69,7 @@ specifically checking:
 
 ## PR size
 
-[CONTRIBUTING.md](../CONTRIBUTING.md)'s "Commit style" section already
+[CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md)'s "Commit style" section already
 states the expectation plainly: small, focused commits, one logical
 change per pull request. If what you're building is genuinely large (a
 new adapter, a new platform), split it into independently

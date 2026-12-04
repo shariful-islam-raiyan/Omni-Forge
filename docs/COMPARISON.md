@@ -22,7 +22,7 @@ about replacing any one of them inside its own domain.
 
 For what's actually implemented versus planned (so the comparisons
 below don't read as more capable than the real code is), see the
-[README's implementation status table](../README.md#current-implementation-status),
+[README's implementation status table](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#current-implementation-status),
 [docs/roadmap.md](roadmap.md), and `OMNIFORGE_REPOSITORY_AUDIT.md` at
 the repository root. The status words used throughout this document —
 **Implemented**, **Verified**, **Partial**, **Planned**, **Blocked**,
@@ -48,7 +48,7 @@ in turn calls a *real* toolchain (a real `rustc`, `python3`, `node`,
 JavaScript, Python, Dart, C++, or GDScript; every line of
 language-specific work happens inside an adapter. See
 [docs/architecture.md](architecture.md) for the full layering and
-[README.md](../README.md#what-omniforge-is) for the project-level
+[README.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#what-omniforge-is) for the project-level
 summary.
 
 ## Web / app frontend frameworks: Next.js, React, Vue, Angular, Svelte

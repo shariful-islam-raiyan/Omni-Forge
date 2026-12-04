@@ -130,7 +130,7 @@ core features each have their own expected coverage).
 
 ## What "Implemented" requires
 
-Per [CONTRIBUTING.md](../CONTRIBUTING.md) and [docs/roadmap.md](roadmap.md)'s
+Per [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md) and [docs/roadmap.md](roadmap.md)'s
 status vocabulary: a feature is not "Implemented" until a passing
 automated test exercises the real thing — a real subprocess, a real
 HTTP request, a real compiled binary — not a type that compiles or a

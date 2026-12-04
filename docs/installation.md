@@ -1,7 +1,7 @@
 # Installation
 
 The authoritative, kept-up-to-date installation instructions live in the
-README's [Installation](../README.md#installation) section — this page
+README's [Installation](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#installation) section — this page
 exists for discoverability from within `docs/`, and summarizes the
 decision points rather than duplicating every command.
 
@@ -76,5 +76,5 @@ etc. rather than assuming from `PATH` alone.
 
 Per-adapter toolchain availability (Python/Node/Go/Android SDK/Gradle) is
 a separate question from installing `rai` itself — see the README's
-[Supported targets and languages](../README.md#supported-targets-and-languages)
+[Supported targets and languages](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#supported-targets-and-languages)
 section and run `rai doctor` on your own machine.

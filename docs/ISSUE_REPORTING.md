@@ -13,7 +13,7 @@ the first time.
   a comment on the existing roadmap context is more useful than a
   duplicate issue.
 - For a security vulnerability, do **not** open a public issue — see
-  [SECURITY.md](../SECURITY.md) for private reporting instead.
+  [SECURITY.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/SECURITY.md) for private reporting instead.
 
 ## Filing a bug report
 
@@ -66,6 +66,6 @@ right channel for a usage question too.
 
 ## Related reading
 
-- [SUPPORT.md](../SUPPORT.md) — the full list of where to get help.
+- [SUPPORT.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/SUPPORT.md) — the full list of where to get help.
 - [docs/PULL_REQUEST_GUIDE.md](PULL_REQUEST_GUIDE.md) — if you're about
   to contribute a fix for the issue you just filed.

@@ -223,7 +223,7 @@ reported as `E-RESOLVE-CYCLE` with the full cycle path.
 component's fully-rendered output as a named placeholder in its own
 template — see
 [ADR 0010](decisions/0010-component-composition-via-slots.md) for the full
-design rationale and [`examples/navbar-demo`](../examples/navbar-demo) for
+design rationale and [`examples/navbar-demo`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/navbar-demo) for
 a complete, buildable example (`ui.page` composing `ui.navbar`).
 
 Each key under `composes` is a **slot name**, usable as `{{slotname}}` in

@@ -42,7 +42,7 @@ Via Android Studio's own SDK Manager (Settings > Languages & Frameworks
 > Android SDK > SDK Tools > NDK), or via a standalone `cmdline-tools`
 download from Google and `sdkmanager --install "ndk;28.1.13356709"`.
 **Not done on this machine** — declined this session (see
-[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)).
+[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)).
 
 ## Verifying
 
@@ -57,6 +57,6 @@ exactly what a given engine adapter found or didn't.
 This machine already has real AVDs configured (discovered during this
 session's environment audit) — once a real APK exists from any engine
 adapter, installing/launching on one of them is the next real step;
-see [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+see [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
 for why that hasn't happened yet (no APK exists yet — Godot isn't
 installed).

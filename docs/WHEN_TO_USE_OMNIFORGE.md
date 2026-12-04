@@ -54,8 +54,8 @@ mature monorepo build system across many packages?
 
 Before applying the guide above, know what OmniForge can really build.
 This is the same information as the README's
-[implementation status table](../README.md#current-implementation-status)
-and [supported targets table](../README.md#supported-targets-and-languages),
+[implementation status table](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#current-implementation-status)
+and [supported targets table](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#supported-targets-and-languages),
 restated as "what you can actually combine":
 
 | Target | Adapter | What you get |
@@ -68,12 +68,12 @@ restated as "what you can actually combine":
 
 Not supported at all, with no adapter: iOS, Linux desktop, macOS
 desktop, C/C++, Dart/Flutter, Swift, COBOL, PHP, Ruby. See
-[README.md's "Explicitly unsupported / planned"](../README.md#explicitly-unsupported--planned).
+[README.md's "Explicitly unsupported / planned"](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#explicitly-unsupported--planned).
 
 ## Scenario 1: a static page in front of a small API
 
 **Use OmniForge.** This is the project's own best-tested proof point —
-[`examples/hello-fullstack`](../examples/hello-fullstack) builds a
+[`examples/hello-fullstack`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-fullstack) builds a
 static `web` target and a `python-backend` `backend` target from one
 `omni.yaml`, with a declared `api-contract.json` checked against real
 HTTP responses, and `rai dev` starts both with one command, auto-picked
@@ -110,7 +110,7 @@ picture.
 ## Scenario 3: an Android app alongside a backend
 
 **Use OmniForge, with eyes open about the narrow Android scope.**
-[`examples/hello-android`](../examples/hello-android) shows the real,
+[`examples/hello-android`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-android) shows the real,
 Verified path: `rai build android` genuinely invokes Gradle and
 produces a real debug APK. If the actual product need is "one Activity
 showing a message from a backend," pairing `android-gradle` with a
@@ -130,11 +130,11 @@ project into its component model.
 ## Scenario 4: component reuse across a page (navbar, footer, repeated UI)
 
 **Use OmniForge's component composition** if the project is already on
-`web-static`. [`examples/navbar-demo`](../examples/navbar-demo) shows a
+`web-static`. [`examples/navbar-demo`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/navbar-demo) shows a
 `ui.page` component embedding a separately-authored, reusable
 `ui.navbar` component's rendered output via `composes` (see
 [ADR 0010](decisions/0010-component-composition-via-slots.md));
-[`examples/component-contracts-demo`](../examples/component-contracts-demo)
+[`examples/component-contracts-demo`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/component-contracts-demo)
 extends this with a component's declared output flowing into a sibling
 component's input, and a declared event becoming a real
 `data-omni-event` attribute (see
@@ -154,8 +154,8 @@ is the wrong tool; use React/Vue/Svelte directly.
 crate, so `rai game build windows`/`rai game validate`/`rai game test`
 work today with zero new installs, verified end to end against a real
 compiled, launched `.exe`
-([`examples/bevy-2d-platformer`](../examples/bevy-2d-platformer),
-[`examples/bevy-3d-thirdperson`](../examples/bevy-3d-thirdperson)). If
+([`examples/bevy-2d-platformer`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/bevy-2d-platformer),
+[`examples/bevy-3d-thirdperson`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/bevy-3d-thirdperson)). If
 the same project also wants a static landing page, `rai build all`
 builds both under one `omni.yaml` with one CLI.
 

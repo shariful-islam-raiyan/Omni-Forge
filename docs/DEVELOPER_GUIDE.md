@@ -62,7 +62,7 @@ docs/                    Everything you're reading now, plus architecture,
 ```
 
 For the full annotated tree (including per-example notes), see the
-root [README.md's "Project structure" section](../README.md#project-structure)
+root [README.md's "Project structure" section](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#project-structure)
 and [docs/REPOSITORY_MAP.md](REPOSITORY_MAP.md) for a file-by-file map of
 what's safe to read first.
 
@@ -120,7 +120,7 @@ one that matches what you're doing:
 
 ## Project ground rules (read before your first PR)
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for the short version. The
+See [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md) for the short version. The
 two rules that matter most structurally:
 
 - **The core (`omni-core`, `omni-adapter-api`) stays language-neutral,

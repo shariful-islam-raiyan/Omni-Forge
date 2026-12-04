@@ -166,6 +166,43 @@ fn is_external(target: &str) -> bool {
         || target.starts_with("data:")
 }
 
+/// The one GitHub repo this documentation actually lives in and links
+/// back to for root-level files MkDocs' `docs_dir` scope can't serve as
+/// site pages (see `mkdocs.yml`'s own top comment) -- kept here as a
+/// literal, matching `mkdocs.yml`'s `repo_url`/`repo_name`, rather than
+/// derived from `git remote` so this test has no network/git dependency.
+const GITHUB_REPO_PREFIX: &str = "https://github.com/shariful-islam-raiyan/Omni-Forge";
+
+/// A `blob`/`tree` URL into this exact repository, resolved to a real
+/// local path -- lets the broken-link sweep below validate a GitHub URL
+/// exactly as strictly as a relative link, instead of treating every
+/// `https://` target as unchecked just because it's "external". Returns
+/// `None` for anything that isn't a recognizable file/directory
+/// reference into this repo (`.git` clone URLs, `/issues/new?...`,
+/// `/security/advisories/new`, etc.) -- those are genuinely unchecked,
+/// not silently assumed correct.
+enum GithubTarget {
+    File(String),
+    Dir(String),
+}
+
+fn parse_github_repo_link(url: &str) -> Option<GithubTarget> {
+    let rest = url.strip_prefix(GITHUB_REPO_PREFIX)?;
+    if rest.is_empty() {
+        // Bare repo-root URL (e.g. the GitHub homepage, which renders
+        // the root README.md directly) -- anchors here mean "a heading
+        // in README.md".
+        return Some(GithubTarget::File("README.md".to_string()));
+    }
+    if let Some(path) = rest.strip_prefix("/blob/main/") {
+        return Some(GithubTarget::File(path.to_string()));
+    }
+    if let Some(path) = rest.strip_prefix("/tree/main/") {
+        return Some(GithubTarget::Dir(path.to_string()));
+    }
+    None
+}
+
 #[test]
 fn every_relative_doc_link_resolves() {
     let files = markdown_files();
@@ -186,7 +223,7 @@ fn every_relative_doc_link_resolves() {
 
         for link in extract_links(&content) {
             let target = link.target.trim();
-            if target.is_empty() || is_external(target) {
+            if target.is_empty() {
                 continue;
             }
 
@@ -195,7 +232,50 @@ fn every_relative_doc_link_resolves() {
                 None => (target, None),
             };
 
-            let resolved_file = if path_part.is_empty() {
+            let resolved_file = if let Some(github_target) = parse_github_repo_link(path_part) {
+                // A github.com/.../blob or /tree URL into this exact
+                // repo -- validated against the real local filesystem,
+                // not waved through just because it has a scheme.
+                let repo = repo_root();
+                match github_target {
+                    GithubTarget::File(p) => {
+                        let candidate = repo.join(&p);
+                        if !candidate.is_file() {
+                            failures.push(format!(
+                                "{}:{}: GitHub link '{}' points at '{}', which is not a real \
+                                 file in this repository",
+                                file.display(),
+                                link.line,
+                                target,
+                                p
+                            ));
+                            continue;
+                        }
+                        candidate
+                    }
+                    GithubTarget::Dir(p) => {
+                        let candidate = repo.join(&p);
+                        if !candidate.is_dir() {
+                            failures.push(format!(
+                                "{}:{}: GitHub tree link '{}' points at '{}', which is not a \
+                                 real directory in this repository",
+                                file.display(),
+                                link.line,
+                                target,
+                                p
+                            ));
+                            continue;
+                        }
+                        candidate
+                    }
+                }
+            } else if is_external(target) {
+                // Genuinely external, or a GitHub URL that isn't a
+                // recognizable file/dir reference (a `.git` clone URL,
+                // `/issues/new?...`, `/security/advisories/new`, etc.)
+                // -- nothing local to check this against.
+                continue;
+            } else if path_part.is_empty() {
                 file.clone()
             } else {
                 let joined = file.parent().unwrap().join(path_part);

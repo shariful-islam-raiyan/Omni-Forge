@@ -15,7 +15,7 @@ project.
 ## Always required
 
 - **A stable Rust toolchain** (see
-  [`rust-toolchain.toml`](../../rust-toolchain.toml)) and Cargo. This is
+  [`rust-toolchain.toml`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/rust-toolchain.toml)) and Cargo. This is
   required for every target, because `rai` itself is a Rust binary and
   several adapters (`rust-backend`, `windows-desktop`, `android-gradle`)
   shell out to `rustc` directly.
@@ -51,7 +51,7 @@ tells you exactly what's missing for your specific project.
   (`integration-tests/browser/`) — not needed to install or use the CLI
   as an end user.
 
-See the root [README.md's "Requirements and prerequisites"](../../README.md#requirements-and-prerequisites)
+See the root [README.md's "Requirements and prerequisites"](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#requirements-and-prerequisites)
 section for the single source of truth this tutorial summarizes — if
 the two ever disagree, trust the README.
 
@@ -80,5 +80,5 @@ project tests in CI. Several backend/Android requirements are
 **Verified on Windows only** — macOS/Linux discovery logic exists and
 is implemented the same way, but has not been exercised on an actual
 macOS/Linux machine by this project. See the root
-[README's implementation status table](../../README.md#current-implementation-status)
+[README's implementation status table](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#current-implementation-status)
 for the authoritative per-adapter breakdown.

@@ -134,7 +134,7 @@ checked by that test.
 ## Why these trade-offs
 
 A short rationale for decisions that depart from the "obvious" design —
-full write-ups in [docs/decisions/](decisions/):
+full write-ups in [docs/decisions/](decisions/README.md):
 
 - **Four crates, not twelve.** `omni-core` folds together what the original
   sketch split into `omni-config`/`omni-registry`/`omni-resolver`/

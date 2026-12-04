@@ -48,11 +48,14 @@ jobs:
       - name: Install documentation dependencies
         run: pip install -r docs/requirements.txt
 
-      # Non-strict build -- see mkdocs.yml's own comment on the handful
-      # of known, documented root-level cross-links this docs_dir scope
-      # can't serve as real site pages.
-      - name: Build the site
-        run: mkdocs build
+      # --strict: every relative link/anchor inside docs/*.md must
+      # resolve (root-level files like README.md/CONTRIBUTING.md are
+      # linked via real github.com/.../blob/tree URLs instead, which
+      # crates/omni-cli/tests/doc_links.rs validates against the local
+      # repo separately -- see mkdocs.yml's own top comment). A broken
+      # link or a page missing from the docs tree fails this job.
+      - name: Build the site (strict)
+        run: mkdocs build --strict
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

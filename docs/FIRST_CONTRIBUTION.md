@@ -67,7 +67,7 @@ git checkout -b fix/short-description-of-the-change
 
 ## 5. Make the change, and keep it honest
 
-Read [CONTRIBUTING.md](../CONTRIBUTING.md)'s "Ground rules" before you
+Read [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md)'s "Ground rules" before you
 start: the core (`omni-core`, `omni-adapter-api`) must stay
 language-neutral, and nothing gets called "Implemented" in this
 project's own documentation without a passing test behind it. If your

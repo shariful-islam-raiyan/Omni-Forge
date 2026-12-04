@@ -2,7 +2,7 @@
 
 This is the detailed reference for every `rai` subcommand. For a shorter
 table and a guided first walkthrough, see the README's
-[CLI command reference](../README.md#cli-command-reference) and
+[CLI command reference](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#cli-command-reference) and
 [getting-started.md](getting-started.md). For the `omni` → `rai` rename,
 see [migration-omni-to-rai.md](migration-omni-to-rai.md).
 
@@ -190,7 +190,7 @@ for the complete error-code reference (`E-GODOT-*`, `E-BEVY-*`,
   `omni.yaml` by hand — it does not edit `omni.yaml` for you. Fails if
   `omni.yaml` already has a `game` block, or if `game/` can't be
   created. Always scaffolds Godot; to use unreal/bevy/unity instead,
-  hand-write `game.yaml` (see [the schema](../specs/game-project.schema.json))
+  hand-write `game.yaml` (see [the schema](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/specs/game-project.schema.json))
   and point `game.entry` at it yourself.
   ```sh
   rai game init
@@ -231,7 +231,7 @@ for the complete error-code reference (`E-GODOT-*`, `E-BEVY-*`,
   `target_platforms` list. `--release` requests a release (vs. debug)
   export; whether that's actually signed depends on the project's
   `build_profiles.release.signing` setting (`none`/`debug_keystore`/
-  `release_keystore` — see the [schema](../specs/game-project.schema.json)) and the engine's real export
+  `release_keystore` — see the [schema](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/specs/game-project.schema.json)) and the engine's real export
   configuration (e.g. Godot's `export_presets.cfg`) — `rai` does not
   fabricate a signing identity for you.
   ```sh

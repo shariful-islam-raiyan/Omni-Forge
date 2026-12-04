@@ -10,7 +10,7 @@ understand what each step actually produces on disk.
 - A project created per
   [04. Creating your first project](04-creating-your-first-project.md)
   (this tutorial uses the repository's own
-  [`examples/hello-web`](../../examples/hello-web) as a ready-made
+  [`examples/hello-web`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-web) as a ready-made
   walkthrough — structurally identical to what `rai create` scaffolds).
 
 ## Step 1: validate without building

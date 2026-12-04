@@ -92,7 +92,7 @@ overhaul).
 | Roadmap consolidation | **Done** | Root `ROADMAP.md` rewritten as the canonical, contributor-facing roadmap (11 categories, priority/dependencies/acceptance-criteria/tests/docs per open item); `docs/roadmap.md` kept as the detailed matrix, not duplicated | Found and fixed real staleness in the prior root `ROADMAP.md` (claimed parallel build scheduling "doesn't exist yet" when it was already Implemented) |
 | Example catalog | **Done** | `docs/EXAMPLES.md` (16 examples cataloged) | Covered by `doc_links.rs`'s new `example_catalog_matches_real_example_directories` test |
 | Maintenance/handoff package | **Done** | `docs/MAINTENANCE_PLAYBOOK.md`, `REPOSITORY_MAP.md`, `NEW_MAINTAINER_HANDOFF.md` | Cross-referenced against every other new guide |
-| Documentation website | **Done** | `mkdocs.yml` (root, new), `docs/index.md`, `docs/requirements.txt`, `docs/game-types/README.md`, `docs/game-systems/README.md`, `.github/workflows/docs.yml`, `.gitignore` updated | A real `mkdocs build` produced 175 real HTML pages in `site/` (gitignored); `--strict` surfaces one known, documented, narrow gap (see `mkdocs.yml`'s own comment) — not silently hidden |
+| Documentation website | **Done**, and `--strict`-clean as of the follow-up session below | `mkdocs.yml` (root, new), `docs/index.md`, `docs/requirements.txt`, `docs/game-types/README.md`, `docs/game-systems/README.md`, `.github/workflows/docs.yml`, `.gitignore` updated | A real `mkdocs build` produced real HTML pages in `site/` (gitignored); the root-document link gap this row originally flagged was fixed in the "final website link fix" session below, not left as a permanent limitation |
 | Automated validation extensions | **Done** | `crates/omni-cli/tests/doc_links.rs` extended (not duplicated) with 3 new tests | `every_tutorial_file_is_listed_in_the_tutorial_index`, `example_catalog_matches_real_example_directories`, `every_workspace_crate_inherits_its_version_from_the_workspace` — all passing |
 | README overhaul | **Done**, scoped | Added a "Documentation and learning resources" navigation section; trimmed the "Adapter architecture and extension guide" section (now delegates depth to the new guides); fixed a real accuracy bug ("seven real adapters" → nine, `java-backend` was missing from the list entirely) | Not a full rewrite — the existing status tables/CLI reference/walkthroughs were judged already accurate and appropriately concise, so left intact rather than risk-rewritten for no real gain |
 | Audit/progress tracker updates | **Done** | `OMNIFORGE_REPOSITORY_AUDIT.md`, this file | This entry |
@@ -103,6 +103,34 @@ further phase. Every item in the original request's Parts 1–15 was
 addressed; see "Genuinely remaining items" below for the few real,
 honestly-labeled exceptions (things that depend on an action only the
 repository owner/a GitHub admin can take, not on more engineering work).
+
+## This session: final website link fix and strict-build cleanup (2026-12-04, second pass)
+
+The prior session's documentation website shipped with a known,
+accepted gap: `mkdocs build --strict` surfaced warnings for every link
+from `docs/*.md` into a root-level file (`README.md`, `CONTRIBUTING.md`,
+etc.), because MkDocs can't serve a file outside `docs_dir` as a site
+page. This session's explicit task was to actually fix that, not just
+document it as acceptable.
+
+| Task | Status | Files | Verification |
+|---|---|---|---|
+| Rewrote every `docs/*.md` link that resolved outside `docs_dir` into a real `github.com/shariful-islam-raiyan/Omni-Forge/blob\|tree/main/...` URL, preserving every existing anchor | **Done** | 110 links rewritten across ~30 files under `docs/` (a one-off migration script, not committed) | `mkdocs build --strict` went from 82 warnings to 0 |
+| Added `docs/decisions/README.md` (a real index for the one `docs/` subdirectory that didn't have one) and fixed 3 bare `decisions/` links plus 2 bare `game-types/`/`game-systems/` links (2 files) to point at the real index files | **Done** | `docs/decisions/README.md` (new), `docs/ARCHITECTURE_DEEP_DIVE.md`, `docs/architecture.md`, `docs/tutorials/09-omniforge-architecture.md`, `docs/game-development/README.md`, `docs/game-development/FAQ.md` | Resolved the "unrecognized relative link" informational notices for these 5 links |
+| Added `mkdocs_slugify.py` (repo root) -- a GitHub-compatible heading-slug function wired into `mkdocs.yml`'s `toc` extension, because Python-Markdown's default slugify collapses consecutive separators where GitHub's real anchors don't | **Done** | `mkdocs_slugify.py` (new), `mkdocs.yml` | Resolved the remaining 4 anchor-mismatch informational notices |
+| Added `game-development/overview.md` to the site nav (a real, substantive, previously-un-navved page -- found while auditing, not something the prior session intentionally left out) | **Done** | `mkdocs.yml` | Confirmed via the "pages not in nav" strict-mode notice shrinking from 41 to 40 (the remaining 40 are the intentionally-unlisted game-type/system guides) |
+| Extended `crates/omni-cli/tests/doc_links.rs` to actually validate the new `github.com/.../blob\|tree/main/...` URLs against the real local repository (file/dir existence + heading anchors), instead of skipping them as opaque external links | **Done** | `crates/omni-cli/tests/doc_links.rs` | Sanity-checked by deliberately breaking one link (pointing at a renamed file) and confirming the test failed with a clear message, then restoring it and confirming green again |
+| Updated `.github/workflows/docs.yml` to build with `mkdocs build --strict` (previously non-strict, as a deliberate workaround for the now-fixed gap) | **Done** | `.github/workflows/docs.yml` | Reviewed against GitHub's own minimal-permission Pages-deployment pattern (`contents: read`/`pages: write`/`id-token: write`, no secrets referenced) |
+| Rewrote `mkdocs.yml`'s own top comment and `docs/NEW_MAINTAINER_HANDOFF.md`'s "Documentation website" section, both of which described the now-resolved gap as a permanent limitation | **Done** | `mkdocs.yml`, `docs/NEW_MAINTAINER_HANDOFF.md`, `OMNIFORGE_REPOSITORY_AUDIT.md` | Re-read after editing to confirm no remaining stale "known gap"/"non-strict" claims |
+| Full verification | **Done** | — | `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --no-fail-fast` (all green), `bash scripts/verify.sh` ("All checks passed."), `mkdocs build --strict` (0 warnings, 176 real HTML pages) |
+
+**Explicitly not done, by direct user instruction**: no new features, no
+architectural rewrites, no dependency upgrades beyond what the website
+itself needed (mkdocs/mkdocs-material, already present from the prior
+session). GitHub Pages activation and branch-protection settings remain
+genuinely outside this session's reach (admin-only GitHub Settings
+actions) — see "Remaining work" below, unchanged from the prior entry
+on that point.
 
 ## Remaining work
 

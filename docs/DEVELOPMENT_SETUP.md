@@ -2,13 +2,13 @@
 
 This is the complete, step-by-step setup for working on OmniForge's own
 source code. If you only want to *use* `rai` to build a project, see the
-root [README.md's Installation section](../README.md#installation)
+root [README.md's Installation section](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#installation)
 instead — this document is for contributors building OmniForge itself.
 
 ## 1. Always required: Rust
 
 OmniForge is a Cargo workspace. You need a stable Rust toolchain —
-check [`rust-toolchain.toml`](../rust-toolchain.toml) at the repository
+check [`rust-toolchain.toml`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/rust-toolchain.toml) at the repository
 root for the exact channel this project pins. Install via
 [rustup.rs](https://rustup.rs) if you don't already have it.
 
@@ -64,7 +64,7 @@ npm test
 
 You only need this if you're touching `rai dev`, the full-stack example,
 or anything that affects what a real browser receives. See
-[its README](../integration-tests/browser/README.md).
+[its README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/integration-tests/browser/README.md).
 
 ## 4. Running the project's own checks
 
@@ -94,7 +94,7 @@ individual crate directory, so cross-crate navigation works.
 
 ## 6. Ground rules before you start changing things
 
-Read [CONTRIBUTING.md](../CONTRIBUTING.md) — short, and covers the two
+Read [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md) — short, and covers the two
 rules that affect how you'll structure any change: the core stays
 language-neutral, and nothing is "Implemented" without a passing test.
 See [docs/DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) for where to go next.

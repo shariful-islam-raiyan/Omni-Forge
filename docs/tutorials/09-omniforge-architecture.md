@@ -36,7 +36,7 @@ data-flow diagram and the rationale behind each design trade-off
    JavaScript, Python, Dart, Rust, or any other target language — only
    OmniForge's own specification documents. Language-specific work
    belongs in an adapter, by enforced project rule (see
-   [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+   [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md)).
 3. **Adapter interface and execution engine** (`crates/omni-adapter-api`)
    — the `Adapter` trait every adapter implements, the versioned
    request/response wire types for out-of-process adapters, the
@@ -107,4 +107,4 @@ describes are the final word.
 - [12 — Language and platform adapters](12-language-and-platform-adapters.md)
 - [14 — The build pipeline](14-the-build-pipeline.md)
 - [docs/architecture.md](../architecture.md) — the full reference
-- [docs/decisions/](../decisions/) — every non-obvious design decision, with rationale
+- [docs/decisions/](../decisions/README.md) — every non-obvious design decision, with rationale

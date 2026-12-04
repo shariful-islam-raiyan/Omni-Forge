@@ -438,4 +438,4 @@ sandbox a `package.json`/`Cargo.toml`'s own scripts either.
 
 ## Reporting
 
-See [SECURITY.md](../SECURITY.md).
+See [SECURITY.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/SECURITY.md).

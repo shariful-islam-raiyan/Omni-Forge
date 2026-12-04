@@ -47,6 +47,13 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+      # GitHub-compatible heading-anchor algorithm (mkdocs_slugify.py,
+      # at the repository root) -- the default slugify collapses
+      # consecutive separators where GitHub's real anchors don't (e.g.
+      # "Explicitly unsupported / planned" -> `...unsupported--planned`
+      # on GitHub, not `...unsupported-planned`). Keeps every cross-link
+      # that's correct on GitHub also correct on this generated site.
+      slugify: !!python/name:mkdocs_slugify.github_slugify
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences:
@@ -63,33 +70,40 @@ markdown_extensions:
 plugins:
   - search
 
-# Scope and a known, deliberate limitation:
+# Scope, and how root-level files (README.md, CONTRIBUTING.md, SECURITY.md,
+# etc.) are handled:
 #
 # docs_dir is docs/ -- the standard, idiomatic MkDocs layout. MkDocs
 # refuses to set docs_dir to the directory containing mkdocs.yml itself
-# (a hard, unconditional error, confirmed when this was tried), so
-# pulling root-level files (README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md,
-# SECURITY.md, SUPPORT.md, the root ROADMAP.md, specs/*.json,
-# rust-toolchain.toml, example project READMEs under examples/*/) into
-# the *servable* site would require either moving mkdocs.yml into a
-# subdirectory (confusing for future maintainers, and would also push
-# the build output outside the repository) or a prebuild step that
-# copies those files into docs/ (a second, generated copy -- avoided
-# deliberately, see "no duplicate documentation").
+# (a hard, unconditional error, confirmed directly), so a root-level file
+# can never be a *servable page* on this site without either moving
+# mkdocs.yml into a subdirectory (confusing for future maintainers, and
+# pushes the build output outside the repository) or a prebuild step
+# that copies those files into docs/ (a second, generated copy -- not
+# worth it just to avoid an external link; see "no duplicate
+# documentation").
 #
-# The practical consequence: a handful of relative links inside docs/*.md
-# that point to those root-level files work correctly when the same
-# Markdown is read on GitHub (the primary place this documentation is
-# authored and read, and the surface `crates/omni-cli/tests/doc_links.rs`
-# exhaustively verifies has zero broken links) but are not servable
-# *pages* on this generated website -- clicking one on the deployed site
-# would not resolve. Running `mkdocs build --strict` surfaces every one
-# of these as a named warning (not a silent failure); the verified
-# production build for this project is the normal, non-strict
-# `mkdocs build`, specifically because of this known, documented,
-# narrow gap -- not because the result was left unverified. See
-# docs/REPOSITORY_MAP.md and docs/NEW_MAINTAINER_HANDOFF.md for where
-# each of those root-level files actually lives.
+# Instead: every link from docs/*.md to a root-level file (README.md,
+# CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, SUPPORT.md, the root
+# ROADMAP.md, specs/*.json, rust-toolchain.toml, example project READMEs
+# under examples/*/, etc.) is a real `github.com/.../blob/main/...` or
+# `.../tree/main/...` URL instead of a relative path -- it opens the
+# authoritative copy of that file on GitHub, which is where root-level
+# files are meant to be read and edited; this site never had a competing
+# copy to go stale. `crates/omni-cli/tests/doc_links.rs` validates every
+# one of these GitHub URLs against the real local repository (file/dir
+# existence, and heading anchors via the same slugify this config uses
+# below), so a future edit that breaks one fails that test, not just a
+# manual mkdocs run. `mkdocs build --strict` is the genuinely clean,
+# verified production build for this project -- zero warnings, because
+# there is nothing left pointing outside what this docs_dir can serve.
+#
+# The one remaining informational (non-fatal, non-"warning") note from
+# `--strict` is that the 20 game-type and 20 game-system guides aren't
+# individually listed in the `nav:` below -- deliberate, to avoid a
+# 40-entry-deep sidebar; both are reachable from their own index page
+# (`game-types/README.md`, `game-systems/README.md`), both already in
+# `nav:`.
 #
 # Everything under docs/ is still built and reachable by URL even when
 # not listed in the curated nav below -- e.g. the 20 game-type and 20
@@ -176,6 +190,7 @@ nav:
       - Schema and Configuration Guide: SCHEMA_AND_CONFIGURATION_GUIDE.md
       - Repository Map: REPOSITORY_MAP.md
       - Decision Records:
+          - Index: decisions/README.md
           - "0001. Crate count": decisions/0001-crate-count.md
           - "0002. In-process adapters": decisions/0002-in-process-adapters.md
           - "0003. Template-only rendering": decisions/0003-template-only-rendering.md
@@ -210,7 +225,8 @@ nav:
       - Desktop Targets: tutorials/30-desktop-targets-and-current-support.md
       - Platform Configuration: tutorials/31-platform-specific-project-configuration.md
   - Game Development:
-      - Overview: game-development/README.md
+      - Start Here: game-development/README.md
+      - Technical Overview: game-development/overview.md
       - Architecture: game-development/GAME-ARCHITECTURE.md
       - Engine Comparison: game-development/ENGINE-COMPARISON.md
       - Engine Adapters: game-development/engine-adapters.md

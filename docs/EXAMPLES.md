@@ -1,13 +1,13 @@
 # Example catalog
 
-Every example under [`examples/`](../examples) in this repository, what
+Every example under [`examples/`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples) in this repository, what
 it demonstrates, and its real verification status. Examples marked with
 their own README link there for more detail; examples without one are
 documented fully here instead — their `omni.yaml` is short enough that
 no separate README was written, not because the example is incomplete.
 
 Status words follow this project's standard vocabulary (see
-[README.md](../README.md#current-implementation-status)): **Verified**
+[README.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#current-implementation-status)): **Verified**
 (a real external toolchain actually ran and produced a real artifact),
 **Implemented** (real code, passing tests, not necessarily toolchain-run
 this session), **Blocked** (real code, but the real toolchain it needs
@@ -36,7 +36,7 @@ isn't installed in this project's reference environment).
 - **Known limitations**: static output only — no client-side framework,
   no routing.
 - **Related tutorial**: [08](tutorials/08-building-and-running-your-first-project.md), [17](tutorials/17-creating-a-static-web-project.md).
-- **Source**: [`examples/hello-web`](../examples/hello-web)
+- **Source**: [`examples/hello-web`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-web)
 
 ## `hello-backend`
 
@@ -61,7 +61,7 @@ isn't installed in this project's reference environment).
   `crates/omni-cli/tests/cli.rs::build_backend_target_executes_real_python_script_end_to_end`.
 - **Known limitations**: one script, one component; not a web framework.
 - **Related tutorial**: [23](tutorials/23-understanding-backend-integration.md), [24](tutorials/24-the-python-adapter.md).
-- **Source**: [`examples/hello-backend`](../examples/hello-backend)
+- **Source**: [`examples/hello-backend`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-backend)
 
 ## `hello-node`
 
@@ -83,7 +83,7 @@ isn't installed in this project's reference environment).
   tests, real Node interpreter).
 - **Known limitations**: same single-script scope as `hello-backend`.
 - **Related tutorial**: [25](tutorials/25-nodejs-and-javascript-integration.md).
-- **Source**: [`examples/hello-node`](../examples/hello-node)
+- **Source**: [`examples/hello-node`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-node)
 
 ## `hello-typescript`
 
@@ -104,7 +104,7 @@ isn't installed in this project's reference environment).
   the build.
 - **Known limitations**: same single-script scope as `hello-backend`.
 - **Related tutorial**: [26](tutorials/26-typescript-integration.md).
-- **Source**: [`examples/hello-typescript`](../examples/hello-typescript)
+- **Source**: [`examples/hello-typescript`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-typescript)
 
 ## `hello-go`
 
@@ -125,7 +125,7 @@ isn't installed in this project's reference environment).
   convention assumes an interpreter-based launcher, which doesn't fit a
   compiled binary — a real, tracked gap, see `docs/roadmap.md`).
 - **Related tutorial**: [27](tutorials/27-go-and-other-language-adapters.md).
-- **Source**: [`examples/hello-go`](../examples/hello-go)
+- **Source**: [`examples/hello-go`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-go)
 
 ## `hello-rust`
 
@@ -148,7 +148,7 @@ isn't installed in this project's reference environment).
   build.
 - **Known limitations**: same `dev`-block gap as `hello-go`.
 - **Related tutorial**: [27](tutorials/27-go-and-other-language-adapters.md).
-- **Source**: [`examples/hello-rust`](../examples/hello-rust)
+- **Source**: [`examples/hello-rust`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-rust)
 
 ## `hello-java`
 
@@ -156,7 +156,7 @@ isn't installed in this project's reference environment).
   directly with `java -cp`.
 - **Dependencies**: a JDK (`javac` + `java`) on `PATH`.
 - **Technologies**: `java-backend` adapter. Has its own
-  [README](../examples/hello-java/README.md) with more detail,
+  [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/hello-java/README.md) with more detail,
   including the real constraint (inherited from `javac` itself) that
   the source must declare a public top-level class matching its file
   name.
@@ -169,13 +169,13 @@ isn't installed in this project's reference environment).
 - **Verification status**: Implemented (Windows verified; macOS/Linux
   unverified) — `crates/omni-cli/tests/java_backend_adapter.rs`.
 - **Related tutorial**: [27](tutorials/27-go-and-other-language-adapters.md).
-- **Source**: [`examples/hello-java`](../examples/hello-java)
+- **Source**: [`examples/hello-java`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-java)
 
 ## `hello-fullstack`
 
 - **Purpose**: the project's main proof point — `web` + `backend`
   together, talking over a declared, schema-validated API contract.
-  Has its own [README](../examples/hello-fullstack/README.md).
+  Has its own [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/hello-fullstack/README.md).
 - **Dependencies**: a Python 3 interpreter.
 - **Technologies**: `web-static` + `python-backend`, `api-contract.json`,
   `rai dev`'s unified process lifecycle.
@@ -194,13 +194,13 @@ isn't installed in this project's reference environment).
 - **Known limitations**: one backend language paired with one static
   page — not a general multi-service mesh.
 - **Related tutorial**: [22](tutorials/22-full-stack-project-and-api-contract.md).
-- **Source**: [`examples/hello-fullstack`](../examples/hello-fullstack)
+- **Source**: [`examples/hello-fullstack`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-fullstack)
 
 ## `navbar-demo`
 
 - **Purpose**: component composition — a `ui.page` component embeds a
   separately-authored, reusable `ui.navbar` component's rendered output
-  via `composes`. Has its own [README](../examples/navbar-demo/README.md).
+  via `composes`. Has its own [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/navbar-demo/README.md).
 - **Dependencies**: none beyond Rust.
 - **Technologies**: `web-static`, `composes` (see
   [ADR 0010](decisions/0010-component-composition-via-slots.md)).
@@ -214,7 +214,7 @@ isn't installed in this project's reference environment).
 - **Known limitations**: `web-static` only; a composed slot's inputs are
   static, not interpolated from the parent's own inputs.
 - **Related tutorial**: [11](tutorials/11-component-discovery-dependencies-composition.md), [19](tutorials/19-reusable-components.md).
-- **Source**: [`examples/navbar-demo`](../examples/navbar-demo)
+- **Source**: [`examples/navbar-demo`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/navbar-demo)
 
 ## `component-contracts-demo`
 
@@ -242,13 +242,13 @@ isn't installed in this project's reference environment).
   `payload` documents shape but is validated at build time only, never
   at any runtime (there is no JS execution engine).
 - **Related tutorial**: [11](tutorials/11-component-discovery-dependencies-composition.md), [19](tutorials/19-reusable-components.md).
-- **Source**: [`examples/component-contracts-demo`](../examples/component-contracts-demo)
+- **Source**: [`examples/component-contracts-demo`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/component-contracts-demo)
 
 ## `hello-android`
 
 - **Purpose**: a real, buildable Android app (one `Activity`, one
   `TextView`) via the `android-gradle` adapter. Has its own
-  [README](../examples/hello-android/README.md).
+  [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/hello-android/README.md).
 - **Dependencies**: a real local Android SDK, JDK, and a discoverable
   Gradle distribution (`rai doctor` reports exactly what's found).
 - **Technologies**: `android-gradle` adapter (see
@@ -269,7 +269,7 @@ isn't installed in this project's reference environment).
 - **Known limitations**: one `Activity`/one `TextView` only — no
   emulator/device install, no release signing, no `.aab`.
 - **Related tutorial**: [28](tutorials/28-the-android-development-workflow.md), [29](tutorials/29-building-and-validating-android-projects.md).
-- **Source**: [`examples/hello-android`](../examples/hello-android)
+- **Source**: [`examples/hello-android`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-android)
 
 ## `open-world-android`
 
@@ -277,7 +277,7 @@ isn't installed in this project's reference environment).
   maps, or assets) 3D open-world vertical slice for Godot: a procedural
   city district, a third-person player, one drivable vehicle with real
   wheel physics, NPCs, one mission, and a procedural mobile touch HUD.
-  Has its own [README](../examples/open-world-android/README.md).
+  Has its own [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/open-world-android/README.md).
 - **Dependencies**: a real local Godot installation to actually open or
   export this project — **not installed** in this project's reference
   environment.
@@ -298,13 +298,13 @@ isn't installed in this project's reference environment).
   `game/assets/LICENSES.md` in the example); not a finished, shippable
   game.
 - **Related tutorial**: [32](tutorials/32-game-development-architecture.md), [33](tutorials/33-the-godot-adapter.md).
-- **Source**: [`examples/open-world-android`](../examples/open-world-android)
+- **Source**: [`examples/open-world-android`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/open-world-android)
 
 ## `bevy-2d-platformer`
 
 - **Purpose**: a real, simple 2D platformer — the project's primary
   proof that the `bevy` engine adapter works end to end. Has its own
-  [README](../examples/bevy-2d-platformer/README.md).
+  [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/bevy-2d-platformer/README.md).
 - **Dependencies**: none beyond the Rust toolchain — Bevy is a normal
   Cargo crate dependency, not a separate engine install.
 - **Technologies**: the `bevy` game-engine adapter, real `cargo build`.
@@ -322,12 +322,12 @@ isn't installed in this project's reference environment).
 - **Known limitations**: `export_android` is Blocked (needs
   `cargo-apk`/`cargo-ndk` + the Android NDK, not installed).
 - **Related tutorial**: [34](tutorials/34-the-bevy-adapter.md).
-- **Source**: [`examples/bevy-2d-platformer`](../examples/bevy-2d-platformer)
+- **Source**: [`examples/bevy-2d-platformer`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/bevy-2d-platformer)
 
 ## `bevy-3d-thirdperson`
 
 - **Purpose**: a second, real Bevy starter — a third-person 3D scene.
-  Has its own [README](../examples/bevy-3d-thirdperson/README.md).
+  Has its own [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/bevy-3d-thirdperson/README.md).
 - **Dependencies**: same as `bevy-2d-platformer` — none beyond Rust.
 - **Technologies**: the `bevy` game-engine adapter.
 - **Build/run**:
@@ -342,7 +342,7 @@ isn't installed in this project's reference environment).
   `bevy-2d-platformer`; no automated E2E coverage yet (a real, tracked
   gap, not an oversight).
 - **Related tutorial**: [34](tutorials/34-the-bevy-adapter.md).
-- **Source**: [`examples/bevy-3d-thirdperson`](../examples/bevy-3d-thirdperson)
+- **Source**: [`examples/bevy-3d-thirdperson`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/bevy-3d-thirdperson)
 
 ## `hello-windows`
 
@@ -362,14 +362,14 @@ isn't installed in this project's reference environment).
   `crates/omni-windows-adapter/tests/compile.rs`.
 - **Known limitations**: console output only, no GUI window.
 - **Related tutorial**: [30](tutorials/30-desktop-targets-and-current-support.md).
-- **Source**: [`examples/hello-windows`](../examples/hello-windows)
+- **Source**: [`examples/hello-windows`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-windows)
 
 ## `hello-windows-gui`
 
 - **Purpose**: the same, unmodified `windows-desktop` adapter rendering
   a template that calls raw Win32 FFI directly — a real, on-screen,
   modal `MessageBoxW` dialog that auto-dismisses itself for testability.
-  Has its own [README](../examples/hello-windows-gui/README.md).
+  Has its own [README](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/examples/hello-windows-gui/README.md).
 - **Dependencies**: a Rust toolchain; Windows (the `user32.dll` FFI call
   is Windows-specific).
 - **Technologies**: `windows-desktop` adapter, raw `extern "system"` FFI
@@ -385,7 +385,7 @@ isn't installed in this project's reference environment).
 - **Known limitations**: one modal dialog only, not a persistent window
   with its own message loop.
 - **Related tutorial**: [30](tutorials/30-desktop-targets-and-current-support.md).
-- **Source**: [`examples/hello-windows-gui`](../examples/hello-windows-gui)
+- **Source**: [`examples/hello-windows-gui`](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-windows-gui)
 
 ## Examples this catalog deliberately does not duplicate with a new one
 

@@ -405,5 +405,5 @@ sequenceDiagram
 - [SCHEMA_AND_CONFIGURATION_GUIDE.md](SCHEMA_AND_CONFIGURATION_GUIDE.md)
   — every schema document in one place.
 - [security-model.md](security-model.md) — the complete threat model.
-- [decisions/](decisions/) — the ADRs behind every non-obvious
+- [decisions/](decisions/README.md) — the ADRs behind every non-obvious
   trade-off mentioned above.

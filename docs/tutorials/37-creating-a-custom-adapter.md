@@ -50,7 +50,7 @@ speaks.
 1. **Write an `adapter.yaml` manifest** declaring `id`, `version`,
    `protocol` (`in-process/v1` or `out-of-process/v1`), and
    `capabilities` (languages, component kinds, targets, operations) —
-   validated against [`specs/adapter.schema.json`](../../specs/adapter.schema.json).
+   validated against [`specs/adapter.schema.json`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/specs/adapter.schema.json).
    Check it on its own, before registering anything:
    ```sh
    rai adapter validate path/to/your/adapter.yaml

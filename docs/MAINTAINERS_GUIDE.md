@@ -15,7 +15,7 @@ Check, roughly in this order:
    target language (JavaScript, Python, Go, Dart, C++, GDScript, ...).
    If a PR adds that kind of logic to either crate, it almost certainly
    belongs in an adapter crate instead — this is the single most
-   structurally important rule in [CONTRIBUTING.md](../CONTRIBUTING.md).
+   structurally important rule in [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md).
 2. **Is every new claim of "Implemented" backed by a passing test
    exercising the real thing?** A new type, a manifest field, or a doc
    sentence is not enough — look for a real subprocess invocation, a
@@ -33,7 +33,7 @@ Check, roughly in this order:
    before it's invoked — a PR that adds a new path bypassing this check
    is a real architectural regression, not a style nit.
 5. **Are there dependency additions that weren't clearly necessary?**
-   [CONTRIBUTING.md](../CONTRIBUTING.md) asks contributors to prefer
+   [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md) asks contributors to prefer
    the standard library; a new `Cargo.toml` dependency should have an
    obvious reason in the PR description.
 6. **Is documentation updated in the same PR**, not deferred? See
@@ -104,7 +104,7 @@ single release (dependency updates, CI health, schema evolution), see
 ## Handling security reports
 
 Private vulnerability reports arrive via GitHub's Security Advisories
-flow (see [SECURITY.md](../SECURITY.md)) — never discuss an unpatched
+flow (see [SECURITY.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/SECURITY.md)) — never discuss an unpatched
 vulnerability in a public issue or PR. Triage, fix, and coordinate
 disclosure timing privately; only make the advisory public once a fix
 is released.

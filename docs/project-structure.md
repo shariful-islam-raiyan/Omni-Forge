@@ -3,7 +3,7 @@
 This document describes the anatomy of a project *built with* OmniForge
 (what `rai create my-app` generates, and how a larger project grows from
 there). For the structure of the **OmniForge repository itself**, see the
-README's [Project structure](../README.md#project-structure) section.
+README's [Project structure](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#project-structure) section.
 
 ## What `rai create my-app` generates
 
@@ -126,5 +126,5 @@ Adding a second target (say, a Python backend) means:
    `rai test` has something real to run.
 
 See [docs/getting-started.md](getting-started.md) and
-[examples/hello-fullstack](../examples/hello-fullstack) for a complete,
+[examples/hello-fullstack](https://github.com/shariful-islam-raiyan/Omni-Forge/tree/main/examples/hello-fullstack) for a complete,
 working multi-target project to use as a reference.

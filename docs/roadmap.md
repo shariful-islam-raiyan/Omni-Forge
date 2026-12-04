@@ -159,7 +159,7 @@ resource (a toolchain, a sandboxing design) this milestone didn't produce.
 
 See [docs/game-development/README.md](game-development/README.md) (start
 there) and [ADR 0020](decisions/0020-game-engine-selection.md) for the
-full picture. [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+full picture. [`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
 at the repository root is the authoritative, continuously-updated
 item-by-item matrix — this table is a summary.
 

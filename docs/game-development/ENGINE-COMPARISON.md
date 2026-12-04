@@ -47,6 +47,6 @@ any of these install states change.
 See [`docs/decisions/0020-game-engine-selection.md`](../decisions/0020-game-engine-selection.md)
 for the original, cited (godotengine.org/epicgames.com docs)
 comparison that drove the initial Godot selection, and
-[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](../../OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
+[`OMNIFORGE_GAME_ECOSYSTEM_STATUS.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/OMNIFORGE_GAME_ECOSYSTEM_STATUS.md)
 at the repository root for the current, live status this page
 summarizes.

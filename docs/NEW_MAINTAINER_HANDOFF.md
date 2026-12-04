@@ -126,22 +126,27 @@ large directories, like the 20 game-type and 20 game-system guides,
 intentionally rely on their own index page instead of being listed
 individually).
 
-**Known, documented limitation**: `docs_dir` is scoped to `docs/`
-(MkDocs refuses to set it to the directory containing `mkdocs.yml`
-itself — confirmed directly, not assumed). A handful of relative links
-inside `docs/*.md` point at root-level files (`README.md`,
-`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`,
-the root `ROADMAP.md`, `specs/*.json`, `rust-toolchain.toml`, and a few
-example project READMEs) — these resolve correctly when the same
-Markdown is read on GitHub (verified with zero broken links by
-`crates/omni-cli/tests/doc_links.rs`), but are not servable *pages* on
-this generated website, so clicking one on the deployed site would not
-resolve. `mkdocs build --strict` surfaces every one of these by name;
-the project's verified production build is the normal, non-strict
-`mkdocs build`, specifically because of this known gap — see
-`mkdocs.yml`'s own top comment for the full reasoning, and don't try to
-silently "fix" this by copying root files into `docs/` (that would
-create exactly the duplicate documentation this project avoids).
+**Root-level files** (`README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+`SECURITY.md`, `SUPPORT.md`, the root `ROADMAP.md`, `specs/*.json`,
+`rust-toolchain.toml`, example project READMEs under `examples/*/`, etc.)
+live outside `docs_dir` (MkDocs refuses to set `docs_dir` to the
+directory containing `mkdocs.yml` itself — confirmed directly, not
+assumed), so they can never be *servable pages* on this site without
+creating a duplicate copy. Rather than accept dead links on the
+deployed site, every link from `docs/*.md` to one of these is a real
+`github.com/shariful-islam-raiyan/Omni-Forge/blob/main/...` (file) or
+`.../tree/main/...` (directory) URL — it opens the authoritative copy
+on GitHub directly. `crates/omni-cli/tests/doc_links.rs` validates
+every one of these GitHub URLs against the real local repository (file
+existence, and heading anchors via the exact same GitHub-compatible
+slugify `mkdocs.yml` also uses, in `mkdocs_slugify.py` at the repo
+root) — a future edit that renames or removes one of these files fails
+that test. `mkdocs build --strict` is the genuinely clean, zero-warning
+production build for this project; see `mkdocs.yml`'s own top comment
+for the full reasoning. **Do not** "fix" a new root-file reference by
+copying it into `docs/` — use the same `github.com/.../blob/main/...`
+URL pattern instead, to avoid the duplicate documentation this project
+deliberately avoids.
 
 **Deployment**: `.github/workflows/docs.yml` builds the site on every
 push to `main` and attempts to deploy it to GitHub Pages via
@@ -176,7 +181,7 @@ that file as the source of truth.
 
 ## Current roadmap and open technical gaps
 
-See the root [`ROADMAP.md`](../ROADMAP.md) for the consolidated,
+See the root [`ROADMAP.md`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/ROADMAP.md) for the consolidated,
 contributor-facing breakdown (by category, with priority/dependencies/
 acceptance-criteria for open items) and [roadmap.md](roadmap.md) for
 the exhaustive status matrix behind it.
@@ -185,7 +190,7 @@ the exhaustive status matrix behind it.
 
 1. Read [FIRST_CONTRIBUTION.md](FIRST_CONTRIBUTION.md) for a concrete
    first-PR walkthrough.
-2. Read [CONTRIBUTING.md](../CONTRIBUTING.md) for the ground rules.
+2. Read [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md) for the ground rules.
 3. Pick something from `docs/roadmap.md`'s Planned/Partial rows, or a
    documentation gap you notice while reading — see
    [ISSUE_REPORTING.md](ISSUE_REPORTING.md) for how to propose it first

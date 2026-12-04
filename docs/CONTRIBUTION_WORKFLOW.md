@@ -3,7 +3,7 @@
 Step-by-step mechanics of getting a change from your machine into
 OmniForge's `main` branch, and an honest explanation of what GitHub
 permissions actually control along the way. See
-[CONTRIBUTING.md](../CONTRIBUTING.md) for the short version and the
+[CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md) for the short version and the
 project's ground rules; this document is the longer walkthrough.
 
 ## GitHub permissions, stated plainly
@@ -71,7 +71,7 @@ keeps your branch's base accurate.
 
 ### 5. Make your change
 
-Read [CONTRIBUTING.md](../CONTRIBUTING.md)'s ground rules first. If
+Read [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md)'s ground rules first. If
 you're adding a capability (a new adapter, CLI command, or core
 feature), the relevant guide under [docs/DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)'s
 "Extending OmniForge" section walks through the expected shape.
@@ -100,7 +100,7 @@ link), but they don't replace actually describing what changed.
 ### 8. Commit
 
 Small, focused commits; describe *why*, not just *what* — see
-[CONTRIBUTING.md](../CONTRIBUTING.md#commit-style). One logical change
+[CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md#commit-style). One logical change
 per pull request; split a large feature into independently reviewable
 PRs rather than one giant diff.
 
@@ -138,4 +138,4 @@ change" (step 1-9, which anyone with a GitHub account can do).
 You don't need to fork anything to open an issue — see
 [docs/ISSUE_REPORTING.md](ISSUE_REPORTING.md). For a security
 vulnerability specifically, use private reporting instead of a public
-issue — see [SECURITY.md](../SECURITY.md).
+issue — see [SECURITY.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/SECURITY.md).

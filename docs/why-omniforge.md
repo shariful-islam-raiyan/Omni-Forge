@@ -104,7 +104,7 @@ Honestly not built, not claimed otherwise:
 - A third-party adapter trust/distribution mechanism, and the sandboxing
   that would need to come with it.
 - Prebuilt CLI binaries / GitHub Releases (today: build from source via
-  Cargo — see [installation instructions](../README.md#installation)).
+  Cargo — see [installation instructions](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#installation)).
 - A Win32 GUI surface for `windows-desktop` (today: console only).
 
 ## Who should actually use OmniForge today

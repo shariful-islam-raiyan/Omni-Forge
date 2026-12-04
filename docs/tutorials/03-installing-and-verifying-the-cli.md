@@ -40,7 +40,7 @@ cargo run -p omni-cli -- --version
 
 There are **no prebuilt binaries / GitHub Releases yet** — building
 from source via Cargo is the only verified installation path today.
-See the README's [Installation section](../../README.md#installation)
+See the README's [Installation section](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/README.md#installation)
 for the full detail, including the "two binaries" note (`rai` is
 primary; `omni` is kept as a deprecated, identical-behavior alias — see
 [docs/migration-omni-to-rai.md](../migration-omni-to-rai.md)).
@@ -82,7 +82,7 @@ build. See [docs/cli-reference.md](../cli-reference.md#rai-doctor).
   on `PATH`.
 - **Compilation failures during `cargo install`**: almost always a
   Rust toolchain version mismatch — check
-  [`rust-toolchain.toml`](../../rust-toolchain.toml) for the toolchain
+  [`rust-toolchain.toml`](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/rust-toolchain.toml) for the toolchain
   this project pins, and `rustup update` if yours is older.
 
 ## Where to go next

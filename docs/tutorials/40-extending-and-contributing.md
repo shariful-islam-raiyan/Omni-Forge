@@ -25,8 +25,8 @@ developer-guide documents it links to cover each topic in real depth.
 | Add a core engine feature | [docs/ADDING_A_CORE_FEATURE.md](../ADDING_A_CORE_FEATURE.md) |
 | Understand the whole codebase before touching anything | [docs/DEVELOPER_GUIDE.md](../DEVELOPER_GUIDE.md) and [docs/ARCHITECTURE_DEEP_DIVE.md](../ARCHITECTURE_DEEP_DIVE.md) |
 | Set up your development environment | [docs/DEVELOPMENT_SETUP.md](../DEVELOPMENT_SETUP.md) |
-| Find out what's already planned or missing | [docs/roadmap.md](../roadmap.md) and the root [ROADMAP.md](../../ROADMAP.md) |
-| Actually submit a change | [CONTRIBUTING.md](../../CONTRIBUTING.md), [docs/FIRST_CONTRIBUTION.md](../FIRST_CONTRIBUTION.md), and [docs/PULL_REQUEST_GUIDE.md](../PULL_REQUEST_GUIDE.md) |
+| Find out what's already planned or missing | [docs/roadmap.md](../roadmap.md) and the root [ROADMAP.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/ROADMAP.md) |
+| Actually submit a change | [CONTRIBUTING.md](https://github.com/shariful-islam-raiyan/Omni-Forge/blob/main/CONTRIBUTING.md), [docs/FIRST_CONTRIBUTION.md](../FIRST_CONTRIBUTION.md), and [docs/PULL_REQUEST_GUIDE.md](../PULL_REQUEST_GUIDE.md) |
 
 ## The non-negotiable ground rules (from CONTRIBUTING.md)
 
