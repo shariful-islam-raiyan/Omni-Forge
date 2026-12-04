@@ -1,5 +1,52 @@
 # Changelog
 
+## Unreleased — Full documentation, tutorial, and contributor-ecosystem handoff
+
+The repository's documentation backlog (tracked since the original
+20-phase "master documentation" request) is closed: a 40-tutorial
+library (`docs/tutorials/`), a full developer/maintainer handbook
+(`docs/DEVELOPER_GUIDE.md` and 9 companion guides), seven extension
+guides (`docs/ADDING_A_*.md`/`ADDING_AN_ADAPTER.md`), migration/
+compatibility/release documentation (`docs/MIGRATIONS.md`,
+`COMPATIBILITY.md`, `RELEASE_PROCESS.md`, `RELEASE_CHECKLIST.md`), a
+contributor ecosystem package (`SUPPORT.md`,
+`docs/FIRST_CONTRIBUTION.md`, `ISSUE_REPORTING.md`,
+`PULL_REQUEST_GUIDE.md`, `PROJECT_GOVERNANCE.md`), a rewritten,
+canonical, contributor-facing root `ROADMAP.md`, a full example catalog
+(`docs/EXAMPLES.md`), a maintenance/handoff package
+(`docs/MAINTENANCE_PLAYBOOK.md`, `REPOSITORY_MAP.md`,
+`NEW_MAINTAINER_HANDOFF.md`), and a documentation website (MkDocs
+Material, `mkdocs.yml`) with a prepared (not yet enabled) GitHub Pages
+deployment workflow.
+
+Found and fixed along the way, not just added: the root README's own
+adapter count was stale ("seven real adapters" when nine exist,
+`java-backend` missing from the list entirely); `SECURITY.md` only
+named 2 of 9 real adapters and claimed dependency-vulnerability
+scanning wasn't implemented when CI's `dependency-audit` job already
+runs it; the root `ROADMAP.md` claimed parallel build scheduling "no
+scheduler exists yet" when `docs/roadmap.md` already showed it
+Implemented; two stale documentation cross-links (`getting-started.md`
+→ a renamed heading, `project-structure.md` → a non-existent
+`cli-reference.md#project` anchor) were found and fixed by the new link
+checker below.
+
+`crates/omni-cli/tests/doc_links.rs` (added in the prior session) was
+extended with three structural checks: every tutorial file is listed in
+its own index, every real `examples/` directory is covered by the new
+catalog, and every workspace crate inherits its version from the
+workspace rather than hardcoding one — all three run as part of the
+normal `cargo test --workspace` CI already runs.
+
+**What was verified**: `cargo fmt --check`, `cargo clippy --workspace
+--all-targets --all-features -- -D warnings`, and `cargo test
+--workspace --no-fail-fast` all green; a real `mkdocs build` produced
+175 real HTML pages. **What was not verified**: GitHub Pages deployment
+(requires a one-time repository Settings change only a GitHub admin can
+make) and the ~40-tutorial library's long-term resistance to CLI drift
+(a real, open, tracked process risk — not something a one-time
+documentation pass can fully eliminate).
+
 ## Unreleased — Closed the `rai game *` CLI documentation gap
 
 `rai game init/validate/engines/doctor/dev/build/export/test/info/

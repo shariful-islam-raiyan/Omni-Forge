@@ -25,3 +25,8 @@ skills-lock.json
 # directly, e.g. during manual testing).
 __pycache__/
 *.pyc
+
+# Generated documentation website build output (mkdocs build) -- a
+# build artifact, not source; regenerate with `mkdocs build`, see
+# docs/NEW_MAINTAINER_HANDOFF.md's "Documentation website" section.
+/site/

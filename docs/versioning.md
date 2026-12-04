@@ -1,5 +1,26 @@
 # Versioning, compatibility, and upgrading
 
+This page is the policy: what each version number means, what triggers
+a bump, and how the framework/project/schema/adapter version concepts
+relate to each other. Three companion documents go deeper on specific
+parts of this without duplicating it:
+
+- [COMPATIBILITY.md](COMPATIBILITY.md) — a single at-a-glance matrix of
+  every version axis this project has (framework, CLI, project schema,
+  adapter protocol, per-adapter, generated-project) and which ones can
+  currently drift independently of each other.
+- [MIGRATIONS.md](MIGRATIONS.md) — the policy for *introducing* a
+  breaking schema change in the future (none has happened yet), and the
+  documented contract a real migration engine would need to satisfy —
+  explicitly labeled as a future design, not existing code.
+- [RELEASE_PROCESS.md](RELEASE_PROCESS.md) / [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) —
+  the lifecycle for cutting an actual OmniForge release (distinct from
+  a project's own version, see below).
+
+[upgrading.md](upgrading.md) remains the short, practical "I just want
+to upgrade" checklist — read that first if you're not trying to
+understand the underlying policy.
+
 ## Semantic versioning
 
 OmniForge follows `MAJOR.MINOR.PATCH`:

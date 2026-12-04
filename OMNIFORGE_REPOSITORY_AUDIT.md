@@ -109,27 +109,50 @@ a too-new schema" (`project_schema_version` is still `1` everywhere — there is
 nothing to migrate between yet, so a migration engine would be
 speculative code with no real schema change to exercise it against).
 
-## 3. Gaps found, by phase (not yet done)
+## 3. Gaps found, by phase — updated 2026-12-04 (final handoff session)
+
+Status as of the "final master completion mission" session (the one
+that produced the 40-tutorial library, the full developer/maintainer
+handbook, the extension guides, migration/versioning/release docs, the
+contributor ecosystem docs, the roadmap consolidation, the example
+catalog, and the documentation website):
 
 | Phase | Deliverable | Status |
 |---|---|---|
-| 2 | `docs/ABOUT.md`, `docs/CORE_CONCEPTS.md`, `docs/CAPABILITIES.md`, `docs/LIMITATIONS.md` | Missing. `docs/why-omniforge.md` and `docs/architecture.md` (lowercase, pre-existing) cover *some* of this ground already — any new file should cross-link rather than duplicate. |
-| 4 | `docs/COMPARISON.md`, `docs/WHEN_TO_USE_OMNIFORGE.md` | **Done** (later session, 2026-12-04) — both written from a fresh re-inspection of the current source/adapters/examples, cross-linked with `docs/why-omniforge.md` rather than duplicating it. |
-| 5 | `docs/tutorials/*` (~40 files requested) | Missing entirely — the single largest undone item in this request. Explicitly deferred again in the 2026-12-04 session pending a scoping discussion. |
-| 6 | `docs/CLI_REFERENCE.md` | A lowercase `docs/cli-reference.md` already exists and is current (this session kept it in sync). Creating an uppercase duplicate would violate "no duplicate documentation" — recommend treating the existing file as the deliverable. |
-| 9 | `docs/MIGRATIONS.md`, `docs/COMPATIBILITY.md`, `docs/RELEASE_PROCESS.md` | Missing. `docs/versioning.md`/`docs/upgrading.md` (pre-existing, updated this session) cover adjacent ground. |
-| 11 | `docs/DEVELOPER_GUIDE.md`, `docs/MAINTAINERS_GUIDE.md`, `docs/DEVELOPMENT_SETUP.md`, `docs/TESTING_GUIDE.md`, `docs/ADDING_A_LANGUAGE.md`, `docs/ADDING_A_PLATFORM.md`, `docs/ADDING_AN_ADAPTER.md`, `docs/ADDING_A_FEATURE.md` | Missing. `CONTRIBUTING.md` (58 lines) exists but is thin relative to what's requested here. |
-| 13 | `docs/BENEFITS.md` | **Done** (later session, 2026-12-04) — written with an explicit "costs and trade-offs" section alongside the benefits, per instruction not to produce one-sided marketing copy. |
-| 16 | Documentation website (Docusaurus/VitePress/MkDocs/Starlight) | Not started; not evaluated in this session. |
-| 12 | `OMNIFORGE_ROADMAP.md` (root) | Root `ROADMAP.md` already exists and is current; `docs/roadmap.md` is the detailed version. Creating a third, differently-named file would be the duplication this project's own conventions avoid. |
+| 2 | `docs/ABOUT.md`, `docs/CORE_CONCEPTS.md`, `docs/CAPABILITIES.md`, `docs/LIMITATIONS.md` | Still not created under these exact names — `docs/why-omniforge.md`, `docs/architecture.md`, `docs/ARCHITECTURE_DEEP_DIVE.md`, and `docs/WHEN_TO_USE_OMNIFORGE.md` cover the same real ground under names that better fit this project's existing conventions. Treat this phase as substantially covered, not literally done under the originally-requested filenames. |
+| 4 | `docs/COMPARISON.md`, `docs/WHEN_TO_USE_OMNIFORGE.md` | **Done** (2026-12-04 session). |
+| 5 | `docs/tutorials/*` (~40 files requested) | **Done** (2026-12-04 final handoff session) — 40 tutorial files plus `docs/tutorials/README.md` (index) and `docs/tutorials/LEARNING_PATHS.md` (6 goal-oriented reading orders). Every command cross-checked against `docs/cli-reference.md`; every adapter/engine status note matches the real Implemented/Verified/Blocked vocabulary. |
+| 6 | `docs/CLI_REFERENCE.md` | A lowercase `docs/cli-reference.md` already exists, is current, and is mechanically kept honest by `crates/omni-cli/tests/doc_coverage.rs`. No uppercase duplicate created. |
+| 9 | `docs/MIGRATIONS.md`, `docs/COMPATIBILITY.md`, `docs/RELEASE_PROCESS.md` | **Done** (2026-12-04 session) — plus `docs/RELEASE_CHECKLIST.md` (not originally named but a natural companion) and an update to the existing `docs/versioning.md` (not a duplicate). |
+| 11 | `docs/DEVELOPER_GUIDE.md`, `docs/MAINTAINERS_GUIDE.md`, `docs/DEVELOPMENT_SETUP.md`, `docs/TESTING_GUIDE.md`, `docs/ADDING_A_LANGUAGE.md`, `docs/ADDING_A_PLATFORM.md`, `docs/ADDING_AN_ADAPTER.md`, `docs/ADDING_A_FEATURE.md` | **Done** (2026-12-04 session), under `docs/ADDING_A_CORE_FEATURE.md` rather than the originally-named `ADDING_A_FEATURE.md` (clearer name, same intent) — plus `docs/DEBUGGING_GUIDE.md`, `docs/CONTRIBUTION_WORKFLOW.md`, `docs/ARCHITECTURE_DEEP_DIVE.md`, `docs/ADAPTER_API_REFERENCE.md`, `docs/BUILD_PIPELINE_GUIDE.md`, `docs/SCHEMA_AND_CONFIGURATION_GUIDE.md`, `docs/ADDING_A_GAME_ENGINE.md`, `docs/ADDING_A_CLI_COMMAND.md`, `docs/TESTING_NEW_INTEGRATIONS.md` beyond the original list. `CONTRIBUTING.md` was reviewed and extended (not rewritten) to link into this new handbook. |
+| 13 | `docs/BENEFITS.md` | **Done** (2026-12-04 session). |
+| 16 | Documentation website (Docusaurus/VitePress/MkDocs/Starlight) | **Done** (2026-12-04 final handoff session) — MkDocs Material, chosen over the other three for the lowest-complexity setup that still met every stated requirement (search, syntax highlighting, copy buttons, responsive theme, dark/light mode). A real `mkdocs build` was run and produced 175 real HTML pages; `mkdocs build --strict` surfaces a known, documented, narrow gap (a handful of links from `docs/*.md` into root-level files like `README.md`/`CONTRIBUTING.md` aren't servable as site pages, since MkDocs refuses `docs_dir` to be the directory containing `mkdocs.yml` itself — confirmed directly, not assumed) — see `mkdocs.yml`'s own top comment and `docs/NEW_MAINTAINER_HANDOFF.md`'s "Documentation website" section for the full reasoning. A GitHub Actions workflow (`.github/workflows/docs.yml`) is prepared for GitHub Pages deployment but **not verified as a real deployment** — Pages must be enabled in repository Settings by an admin first, which this session has no ability to do. |
+| 12 | `OMNIFORGE_ROADMAP.md` (root) | Root `ROADMAP.md` was rewritten this session (2026-12-04) into the canonical, contributor-facing roadmap (11 categories, with priority/dependencies/acceptance-criteria/tests/docs for every open item) rather than created as a third, differently-named file — `docs/roadmap.md` remains the exhaustive, item-by-item status matrix behind it. The pre-existing root `ROADMAP.md` this entry originally referred to was itself stale (it described parallel build scheduling as "no scheduler exists yet" when `docs/roadmap.md` already showed it Implemented) — that staleness is now corrected, not just preserved. |
 
-## 4. CLI commands not yet documented anywhere (pre-existing gap, not introduced this session)
+Also done this same 2026-12-04 session, beyond the original 20-phase
+list: `docs/EXAMPLES.md` (a full example catalog, 16 entries),
+`docs/MAINTENANCE_PLAYBOOK.md`, `docs/REPOSITORY_MAP.md`,
+`docs/NEW_MAINTAINER_HANDOFF.md`, `docs/FIRST_CONTRIBUTION.md`,
+`docs/ISSUE_REPORTING.md`, `docs/PULL_REQUEST_GUIDE.md`,
+`docs/PROJECT_GOVERNANCE.md`, `SUPPORT.md` (root), a `SECURITY.md`
+accuracy fix (it only named 2 of what are now 9 adapters), two
+documentation-index files for the previously-unindexed `docs/game-types/`
+and `docs/game-systems/` directories, and three new automated
+validation checks extending `crates/omni-cli/tests/doc_links.rs`
+(tutorial-index coverage, example-catalog coverage, workspace
+version-inheritance consistency). The root README was also found to
+understate its own adapter count ("seven real adapters" when nine
+exist, with `java-backend` missing entirely from the list) — fixed.
 
-`docs/cli-reference.md` and the root README's CLI table do not mention
-`rai game *` (12 subcommands) at all, despite it being real, tested code
-(`crates/omni-game-api`, `omni-godot-adapter`). This predates this
-session and should be closed before claiming the CLI reference is
-complete.
+## 4. CLI commands not yet documented anywhere
+
+Resolved in an earlier session (see
+`OMNIFORGE_MASTER_DOCUMENTATION_PROGRESS.md`'s "closed the `rai game *`
+CLI documentation gap" entry) — `docs/cli-reference.md` and the root
+README's CLI table both document `rai game *` today, and
+`crates/omni-cli/tests/doc_coverage.rs` mechanically guards against this
+exact regression recurring. This section is left in place as a record
+of what was found, not as a current gap.
 
 ## 5. Superseded status docs
 

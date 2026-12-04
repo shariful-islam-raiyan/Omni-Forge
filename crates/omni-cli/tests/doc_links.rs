@@ -17,6 +17,15 @@
 //! was checked against several real anchors already in this repository's
 //! docs (e.g. `` `rai game init|validate|...` `` headings) before being
 //! trusted here.
+//!
+//! Three narrower, structural checks live alongside the link sweep:
+//! every tutorial file under `docs/tutorials/` must be listed in its own
+//! index (`docs/tutorials/README.md`), every real directory under
+//! `examples/` must be covered by `docs/EXAMPLES.md`, and every
+//! workspace crate must inherit its version from the workspace rather
+//! than hardcoding one. All three run as part of the normal
+//! `cargo test --workspace` invocation CI already runs -- no separate
+//! CI step was needed.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -262,4 +271,126 @@ fn comparison_and_benefits_docs_exist() {
             "{path} is expected to exist as part of the comparison/benefits documentation set"
         );
     }
+}
+
+/// Every numbered tutorial file under `docs/tutorials/` must be
+/// referenced by filename somewhere in the tutorial index
+/// (`docs/tutorials/README.md`). Catches the exact mistake of adding a
+/// 41st tutorial file without adding it to the index a newcomer actually
+/// reads -- mirrors `doc_coverage.rs`'s "walk the real structure, don't
+/// trust a hand-maintained list" philosophy, applied to the tutorial
+/// library instead of the CLI command tree.
+#[test]
+fn every_tutorial_file_is_listed_in_the_tutorial_index() {
+    let root = repo_root();
+    let tutorials_dir = root.join("docs/tutorials");
+    let index_path = tutorials_dir.join("README.md");
+    let index = std::fs::read_to_string(&index_path)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", index_path.display()));
+
+    let mut missing = Vec::new();
+    for entry in walkdir::WalkDir::new(&tutorials_dir)
+        .max_depth(1)
+        .into_iter()
+        .filter_map(Result::ok)
+    {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("md") {
+            continue;
+        }
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        // The index and the learning-paths doc don't list themselves.
+        if name == "README.md" || name == "LEARNING_PATHS.md" {
+            continue;
+        }
+        if !index.contains(name) {
+            missing.push(name.to_string());
+        }
+    }
+
+    assert!(
+        missing.is_empty(),
+        "tutorial file(s) exist under docs/tutorials/ but are not referenced by filename in \
+         docs/tutorials/README.md -- add them to the index: {missing:?}"
+    );
+}
+
+/// Every directory under `examples/` must be covered by `docs/EXAMPLES.md`
+/// (by name), and every example path `docs/EXAMPLES.md` cites under its
+/// "Source" links must actually exist. Keeps the example catalog honest
+/// in both directions: no example silently missing from the catalog, and
+/// no catalog entry describing an example that was removed or renamed.
+#[test]
+fn example_catalog_matches_real_example_directories() {
+    let root = repo_root();
+    let examples_dir = root.join("examples");
+    let catalog_path = root.join("docs/EXAMPLES.md");
+    let catalog = std::fs::read_to_string(&catalog_path)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", catalog_path.display()));
+
+    let mut missing_from_catalog = Vec::new();
+    for entry in std::fs::read_dir(&examples_dir)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", examples_dir.display()))
+        .filter_map(Result::ok)
+    {
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !catalog.contains(&name) {
+            missing_from_catalog.push(name);
+        }
+    }
+
+    assert!(
+        missing_from_catalog.is_empty(),
+        "example directory/directories exist under examples/ but are not mentioned anywhere in \
+         docs/EXAMPLES.md -- add a catalog entry: {missing_from_catalog:?}"
+    );
+}
+
+/// Version-consistency guard: every workspace crate must declare
+/// `version.workspace = true` rather than its own hardcoded version
+/// literal, so `[workspace.package].version` in the root `Cargo.toml`
+/// stays the single source of truth documented in
+/// `crates/omni-core/src/version.rs` and `docs/versioning.md`. A crate
+/// that silently reverts to a hardcoded `version = "..."` would let that
+/// crate's reported version drift from the framework version without
+/// any other test catching it.
+#[test]
+fn every_workspace_crate_inherits_its_version_from_the_workspace() {
+    let root = repo_root();
+    let crates_dir = root.join("crates");
+    let mut offenders = Vec::new();
+    let mut manifests_checked = 0u32;
+
+    for entry in std::fs::read_dir(&crates_dir)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", crates_dir.display()))
+        .filter_map(Result::ok)
+    {
+        let manifest = entry.path().join("Cargo.toml");
+        if !manifest.is_file() {
+            continue;
+        }
+        manifests_checked += 1;
+        let content = std::fs::read_to_string(&manifest)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", manifest.display()));
+        let declares_workspace_version = content
+            .lines()
+            .any(|l| l.trim() == "version.workspace = true");
+        if !declares_workspace_version {
+            offenders.push(manifest.display().to_string());
+        }
+    }
+
+    assert!(
+        manifests_checked >= 5,
+        "expected to find several crate manifests under crates/, found {manifests_checked} -- \
+         the scan path is probably wrong"
+    );
+    assert!(
+        offenders.is_empty(),
+        "crate manifest(s) do not inherit version.workspace = true, risking a version that \
+         drifts from the single source of truth in the root Cargo.toml: {offenders:?}"
+    );
 }

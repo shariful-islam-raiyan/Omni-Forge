@@ -1,0 +1,9 @@
+# Python dependencies for building/previewing the documentation website
+# (mkdocs.yml, at the repository root). Not required to build or use
+# the `rai` CLI itself -- see docs/NEW_MAINTAINER_HANDOFF.md's
+# "Documentation website" section for setup/preview/build instructions.
+#
+# Install with: py -m pip install -r docs/requirements.txt  (Windows)
+#           or: python3 -m pip install -r docs/requirements.txt
+mkdocs>=1.6,<2
+mkdocs-material>=9.8,<10

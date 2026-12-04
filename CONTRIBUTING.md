@@ -51,8 +51,33 @@ change per pull request — if a feature is large, split it into
 independently reviewable/testable pull requests rather than one giant
 diff.
 
+## Where to go deeper
+
+This file stays short on purpose. For more detail:
+
+- First time contributing? [docs/FIRST_CONTRIBUTION.md](docs/FIRST_CONTRIBUTION.md)
+  walks a literal first pull request end to end.
+- Full environment setup (every optional per-adapter toolchain):
+  [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md).
+- Architecture, crate responsibilities, and where things live:
+  [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md).
+- Filing a bug or feature request well: [docs/ISSUE_REPORTING.md](docs/ISSUE_REPORTING.md).
+- What happens after you open a PR (CI, review, merge):
+  [docs/PULL_REQUEST_GUIDE.md](docs/PULL_REQUEST_GUIDE.md).
+- Adding a new language adapter, platform, game engine, CLI command, or
+  core feature: [docs/ADDING_A_LANGUAGE.md](docs/ADDING_A_LANGUAGE.md),
+  [docs/ADDING_AN_ADAPTER.md](docs/ADDING_AN_ADAPTER.md),
+  [docs/ADDING_A_PLATFORM.md](docs/ADDING_A_PLATFORM.md),
+  [docs/ADDING_A_GAME_ENGINE.md](docs/ADDING_A_GAME_ENGINE.md),
+  [docs/ADDING_A_CLI_COMMAND.md](docs/ADDING_A_CLI_COMMAND.md),
+  [docs/ADDING_A_CORE_FEATURE.md](docs/ADDING_A_CORE_FEATURE.md).
+- How this project is governed, and GitHub's real permission model for
+  contributors without write access: [docs/PROJECT_GOVERNANCE.md](docs/PROJECT_GOVERNANCE.md).
+
 ## Reporting issues / asking questions
 
-Open a [GitHub Issue](https://github.com/shariful-islam-raiyan/Omni-Forge/issues).
-For security vulnerabilities, see [SECURITY.md](SECURITY.md) instead of a
-public issue.
+Open a [GitHub Issue](https://github.com/shariful-islam-raiyan/Omni-Forge/issues) —
+see [docs/ISSUE_REPORTING.md](docs/ISSUE_REPORTING.md) for how to write one
+that's easy to act on. For security vulnerabilities, see
+[SECURITY.md](SECURITY.md) instead of a public issue. For general
+"where do I get help" questions, see [SUPPORT.md](SUPPORT.md).

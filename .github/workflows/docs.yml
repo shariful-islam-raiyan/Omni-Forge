@@ -1,0 +1,73 @@
+name: Documentation site
+
+# Builds the MkDocs Material documentation website (mkdocs.yml at the
+# repository root) on every push to main, and deploys it to GitHub
+# Pages using GitHub's own official Pages deployment action.
+#
+# Prepared, but NOT verified as a real deployment: GitHub Pages must
+# first be enabled for this repository (Settings -> Pages -> Source:
+# "GitHub Actions") by someone with admin access -- no workflow file in
+# this repository can do that for you. Until that one-time setting is
+# made, the `build` job still runs and verifies the site builds cleanly
+# on every push (a real, useful check on its own), but the `deploy` job
+# will fail to find a configured Pages environment and the site will
+# not actually be published. See docs/NEW_MAINTAINER_HANDOFF.md's
+# "Documentation website" section for the exact manual step.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "README.md"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build MkDocs site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install documentation dependencies
+        run: pip install -r docs/requirements.txt
+
+      # Non-strict build -- see mkdocs.yml's own comment on the handful
+      # of known, documented root-level cross-links this docs_dir scope
+      # can't serve as real site pages.
+      - name: Build the site
+        run: mkdocs build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

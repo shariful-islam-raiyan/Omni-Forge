@@ -24,6 +24,7 @@ protocol.
 
 ## Table of contents
 
+- [Documentation and learning resources](#documentation-and-learning-resources)
 - [What OmniForge is](#what-omniforge-is)
 - [Vision and design philosophy](#vision-and-design-philosophy)
 - [Why OmniForge exists](#why-omniforge-exists)
@@ -56,6 +57,58 @@ protocol.
 
 ---
 
+## Documentation and learning resources
+
+This README is a landing page, not the full manual — it stays
+deliberately short on anything that has a better, deeper home:
+
+- **[Documentation website](https://shariful-islam-raiyan.github.io/Omni-Forge/)** —
+  the same documentation below, as a searchable, navigable site (build
+  it yourself with `mkdocs serve`/`mkdocs build` if the hosted version
+  isn't deployed yet — see [docs/NEW_MAINTAINER_HANDOFF.md](docs/NEW_MAINTAINER_HANDOFF.md#documentation-website)).
+- **[Tutorials](docs/tutorials/README.md)** — 40 hands-on tutorials,
+  with [goal-oriented learning paths](docs/tutorials/LEARNING_PATHS.md)
+  (web, backend, mobile/desktop, game development, contributing).
+- **[Why OmniForge](docs/why-omniforge.md)**, **[Comparison](docs/COMPARISON.md)**,
+  **[Benefits](docs/BENEFITS.md)**, **[When to Use OmniForge](docs/WHEN_TO_USE_OMNIFORGE.md)** —
+  an honest accounting of what this is for, fairly compared against
+  Next.js/React/Vue/Angular/Svelte, Flutter/React Native/Kotlin
+  Multiplatform, native Android/iOS, Electron/Tauri, Express/NestJS/
+  Django/FastAPI/Spring Boot, Godot/Unity/Unreal/Bevy, and Cargo/npm/
+  Gradle/CMake/Bazel — including where each of those remains the
+  better choice.
+- **[Developer Guide](docs/DEVELOPER_GUIDE.md)** and the rest of the
+  developer/maintainer handbook ([Development Setup](docs/DEVELOPMENT_SETUP.md),
+  [Testing Guide](docs/TESTING_GUIDE.md), [Debugging Guide](docs/DEBUGGING_GUIDE.md),
+  [Architecture Deep Dive](docs/ARCHITECTURE_DEEP_DIVE.md),
+  [Adapter API Reference](docs/ADAPTER_API_REFERENCE.md)) — everything
+  needed to build, test, debug, and extend OmniForge without asking the
+  original author.
+- **Extension guides**: [Adding a Language](docs/ADDING_A_LANGUAGE.md),
+  [Adding an Adapter](docs/ADDING_AN_ADAPTER.md),
+  [Adding a Platform](docs/ADDING_A_PLATFORM.md),
+  [Adding a Game Engine](docs/ADDING_A_GAME_ENGINE.md),
+  [Adding a CLI Command](docs/ADDING_A_CLI_COMMAND.md),
+  [Adding a Core Feature](docs/ADDING_A_CORE_FEATURE.md).
+- **[Example catalog](docs/EXAMPLES.md)** — every example under
+  `examples/`, what it proves, and its real verification status.
+- **[Roadmap](ROADMAP.md)** — what's done, what's open, and how to pick
+  up an item as a contributor; **[docs/roadmap.md](docs/roadmap.md)**
+  is the exhaustive, item-by-item version behind it.
+- **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md) first, then
+  [First Contribution](docs/FIRST_CONTRIBUTION.md),
+  [Issue Reporting](docs/ISSUE_REPORTING.md),
+  [Pull Request Guide](docs/PULL_REQUEST_GUIDE.md), and
+  [Project Governance](docs/PROJECT_GOVERNANCE.md) for how review,
+  merging, and GitHub permissions actually work here.
+- **Versioning and releases**: [versioning.md](docs/versioning.md),
+  [COMPATIBILITY.md](docs/COMPATIBILITY.md),
+  [MIGRATIONS.md](docs/MIGRATIONS.md),
+  [RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md).
+- **Taking over maintenance?** Start at
+  [docs/NEW_MAINTAINER_HANDOFF.md](docs/NEW_MAINTAINER_HANDOFF.md) and
+  [docs/REPOSITORY_MAP.md](docs/REPOSITORY_MAP.md).
+
 ## What OmniForge is
 
 A project describes itself once, in `omni.yaml`: a set of **components**
@@ -69,7 +122,7 @@ only understands OmniForge's own versioned specification documents
 piece of real work to an adapter through a documented interface
 (`omni-adapter-api`).
 
-Today, seven real adapters exist, covering three adapter *styles*:
+Today, nine real adapters exist, covering three adapter *styles*:
 
 - **In-process** — runs directly inside the `rai` binary, no subprocess.
   **`web-static`** renders a small, deliberately non-Turing-complete
@@ -88,9 +141,11 @@ Today, seven real adapters exist, covering three adapter *styles*:
   `go build` → a real native executable, run directly, no interpreter),
   **`rust-backend`** (real `rustc` → a real native executable, run
   directly — the same shape as `go-backend`, needing no new toolchain
-  since Rust is this project's own hard dependency), and
-  **`windows-desktop`** (real `rustc` → a real native Windows
-  executable, run directly) — the first non-web/backend/Android target.
+  since Rust is this project's own hard dependency), **`java-backend`**
+  (real `javac` → real `.class` bytecode, run directly with `java -cp`,
+  no interpreter running untrusted source), and **`windows-desktop`**
+  (real `rustc` → a real native Windows executable, run directly) —
+  the first non-web/backend/Android target.
 
 The `rai` CLI ties this together: it validates your project, resolves
 which component implements which target, builds (with a real
@@ -750,66 +805,30 @@ guides, each honest about implemented vs. planned).
 
 ## Adapter architecture and extension guide
 
-An adapter connects OmniForge to one real toolchain. Every adapter
-implements the same Rust trait:
+An adapter connects OmniForge to one real toolchain, through one Rust
+trait (`Adapter`: `manifest`/`validate`/`compile`, plus an optional
+`dev_serve_plan`) implemented one of three ways — **in-process**
+(`web-static`, compiled directly into `rai`), **out-of-process**
+(`python-backend`/`node-backend`/`typescript-backend`/`go-backend`/
+`rust-backend`/`java-backend`, a separate process speaking a versioned
+JSON wire protocol via the generic, language-neutral `ProcessAdapter`),
+or **in-process, safely shelling out to a real external build tool**
+(`android-gradle`/`windows-desktop`, via
+`omni_adapter_api::process::run_tool`).
 
-```rust
-pub trait Adapter {
-    fn manifest(&self) -> &AdapterManifest;
-    fn validate(&self, ctx: &BuildContext) -> Diagnostics;
-    fn compile(&self, ctx: &BuildContext) -> CompileOutput;
-    // Optional: start this target's build output as a long-lived dev
-    // server. Default: not supported.
-    fn dev_serve_plan(&self, report: &TargetReport, output_dir: &Path)
-        -> Option<Result<DevServePlan, Diagnostic>>;
-}
-```
-
-Three implementation styles exist today, and a new adapter can use
-whichever fits its real toolchain:
-
-- **In-process** (`web-static`): implement the trait directly in Rust,
-  compiled into the `rai` binary, with no subprocess at all. Fastest,
-  but means the adapter's logic is Rust code.
-- **Out-of-process** (`python-backend`, via the generic, language-neutral
-  `ProcessAdapter`): the adapter is a *separate process* speaking a
-  versioned JSON protocol over stdin/stdout — see
-  [docs/adapter-protocol.md](docs/adapter-protocol.md) for the exact
-  wire format. `ProcessAdapter` itself has zero Python-specific code; a
-  Node.js, Go, or any other out-of-process adapter reuses it unchanged,
-  only supplying a different script/executable and manifest.
-- **In-process, safely shelling out to a real external build tool**
-  (`android-gradle`): the adapter's decision-making is in-process Rust
-  (registered as `in-process/v1`, like `web-static`), but it genuinely
-  invokes a real external tool (Gradle) that doesn't speak OmniForge's
-  own protocol, via a new generic primitive —
-  `omni_adapter_api::process::run_tool` — carrying forward the exact same
-  no-shell/controlled-environment/bounded-timeout discipline
-  `process::execute` already enforces for out-of-process adapters, just
-  without the JSON request/response framing. See
-  [ADR 0011](docs/decisions/0011-android-gradle-adapter.md).
-
-**To add a new adapter today**, you need to:
-
-1. Write an `adapter.yaml` manifest declaring `id`, `version`, `protocol`,
-   and `capabilities` (languages, component kinds, targets, operations) —
-   validated against [`specs/adapter.schema.json`](specs/adapter.schema.json).
-2. Implement `validate`/`compile` — either in Rust (in-process) or as a
-   script/binary speaking the wire protocol (out-of-process).
-3. Optionally declare a `dev` block (see
-   [docs/adapter-protocol.md](docs/adapter-protocol.md#dev-serve-capability-adapteryamls-optional-dev-block))
-   if your target can run as a long-lived dev server.
-4. Run it through the conformance checker
-   (`omni_adapter_api::conformance::check_manifest_invariants`) — both
-   shipped adapters' test suites call it; a new adapter should too.
-5. Register it in `crates/omni-cli/src/registry.rs` (today: the explicit,
-   reviewed list of adapters compiled into this binary — there is no
-   third-party/dynamic loading yet, by design; see
-   [docs/security-model.md](docs/security-model.md)).
-
+Adding a new adapter means writing a schema-validated `adapter.yaml`,
+implementing `validate`/`compile`, passing the conformance checker, and
+registering it in `crates/omni-cli/src/registry.rs` — there is no
+third-party/dynamic loading yet, by design (see
+[docs/security-model.md](docs/security-model.md)). Full, step-by-step
+guides with real source references: **[docs/ADDING_AN_ADAPTER.md](docs/ADDING_AN_ADAPTER.md)**
+(the general contract), **[docs/ADDING_A_LANGUAGE.md](docs/ADDING_A_LANGUAGE.md)**,
+**[docs/ADDING_A_PLATFORM.md](docs/ADDING_A_PLATFORM.md)**, and the
+full trait/wire-protocol reference at
+**[docs/ADAPTER_API_REFERENCE.md](docs/ADAPTER_API_REFERENCE.md)**.
 There is currently no separate "Adapter SDK" crate beyond
-`omni-adapter-api` itself — that's tracked as a near-term roadmap item
-(see [ROADMAP.md](ROADMAP.md)) rather than claimed to exist today.
+`omni-adapter-api` itself — tracked in [ROADMAP.md](ROADMAP.md#7-developer-experience),
+not claimed to exist today.
 
 ## Components and the API contract format
 
