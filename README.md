@@ -28,6 +28,9 @@ protocol.
 - [Vision and design philosophy](#vision-and-design-philosophy)
 - [Why OmniForge exists](#why-omniforge-exists)
 - [How this differs from using each tool directly](#how-this-differs-from-using-each-tool-directly)
+- [Comparison with other tools](#comparison-with-other-tools)
+- [When to use OmniForge](#when-to-use-omniforge)
+- [What OmniForge actually gives you](#what-omniforge-actually-gives-you)
 - [Architecture overview](#architecture-overview)
 - [Current implementation status](#current-implementation-status)
 - [Supported targets and languages](#supported-targets-and-languages)
@@ -163,6 +166,40 @@ What OmniForge does **not** do: replace your compiler/bundler, run
 arbitrary code in any language you point it at, or provide a sandboxed
 execution environment. See [Limitations](#explicitly-unsupported--planned)
 and [docs/security-model.md](docs/security-model.md).
+
+## Comparison with other tools
+
+[docs/COMPARISON.md](docs/COMPARISON.md) is a full reference table
+against Next.js, React, Vue, Angular, Svelte, Flutter, React Native,
+Kotlin Multiplatform, native Android/iOS, Electron, Tauri, Qt, .NET
+MAUI, Express, NestJS, Django, FastAPI, Spring Boot, Go, Godot, Unity,
+Unreal, Bevy, Cargo, npm, Gradle, CMake, and Bazel — organized by
+category, with an explicit "what OmniForge coordinates vs. what the
+underlying tool still does" table. None of these tools are presented as
+replaceable by OmniForge; most solve a problem OmniForge doesn't even
+attempt. [docs/why-omniforge.md](docs/why-omniforge.md) covers the same
+ground in narrower, more narrative form for the handful of closest
+relatives (Flutter, React Native, Electron/Tauri, Bazel, Nx/Turborepo).
+
+## When to use OmniForge
+
+[docs/WHEN_TO_USE_OMNIFORGE.md](docs/WHEN_TO_USE_OMNIFORGE.md) is a
+scenario-by-scenario decision guide — each scenario backed by a real
+example in this repository — covering when OmniForge's coordination
+layer genuinely helps, when a direct framework is the better (or only)
+choice, and when combining OmniForge with a framework it doesn't
+replace makes sense.
+
+## What OmniForge actually gives you
+
+[docs/BENEFITS.md](docs/BENEFITS.md) lists every real, implemented
+benefit (unified project description, the adapter architecture, reused
+orchestration primitives, the build cache, version provenance, CLI
+tooling, extensibility) with the test or ADR backing each claim, and an
+equally honest "costs and trade-offs" section — the learning curve,
+the toolchains you still have to install yourself, narrower per-target
+capability than the native tool, and cases where adopting OmniForge
+adds complexity a single-language project doesn't need.
 
 ## Architecture overview
 

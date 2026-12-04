@@ -49,33 +49,51 @@ documentation backlog) or any other `rai` command's docs beyond the
 `game` family — per explicit instruction not to start the full
 remaining backlog yet.
 
+## This session: comparison + benefits documentation (Phases 4 and 13)
+
+| Task | Status | Files changed | Tests |
+|---|---|---|---|
+| Re-inspect current architecture, adapters, CLI surface, tests, and examples from source (not from a prior self-report) before writing | **Done** | — (read-only) | n/a |
+| `docs/COMPARISON.md` — full reference table against Next.js, React, Vue, Angular, Svelte, Flutter, React Native, Kotlin Multiplatform, native Android/iOS, Electron, Tauri, Qt, .NET MAUI, Express, NestJS, Django, FastAPI, Spring Boot, Go, Godot, Unity, Unreal, Bevy, Cargo, npm, Gradle, CMake, Bazel; cross-linked with, not duplicating, `docs/why-omniforge.md` | **Done** | `docs/COMPARISON.md` (new) | Covered by the new `doc_links.rs` link checker |
+| `docs/WHEN_TO_USE_OMNIFORGE.md` — scenario-by-scenario decision guide, each scenario backed by a real example in this repository | **Done** | `docs/WHEN_TO_USE_OMNIFORGE.md` (new) | Covered by `doc_links.rs` |
+| `docs/BENEFITS.md` — every benefit tied to real code/tests/ADRs, plus an explicit costs-and-trade-offs section | **Done** | `docs/BENEFITS.md` (new) | Covered by `doc_links.rs` |
+| Fixed two genuinely pre-existing stale anchors found while building the link checker (`docs/getting-started.md`'s link to a renamed heading in `component-specification.md`; `docs/project-structure.md`'s link to a non-existent `cli-reference.md#project` anchor) | **Done** | `docs/getting-started.md`, `docs/project-structure.md` | `doc_links.rs` |
+| Linked the three new docs from the root README (new TOC entries + sections) and from `docs/why-omniforge.md` | **Done** | `README.md`, `docs/why-omniforge.md` | `doc_links.rs` |
+| Added an automated internal-link/anchor checker across `docs/*.md` + root `README.md`, following `doc_coverage.rs`'s "walk the real structure, don't hand-maintain a list" pattern | **Done** | `crates/omni-cli/tests/doc_links.rs` (new) | 2 new tests |
+| Updated `OMNIFORGE_REPOSITORY_AUDIT.md`'s gap table to mark Phases 4 and 13 done | **Done** | `OMNIFORGE_REPOSITORY_AUDIT.md` | n/a |
+| Full verification | **Done** | — | `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --no-fail-fast` all green |
+
+**Scope boundary respected**: did not start Phase 5 (the ~40-file
+tutorial library) — explicitly deferred by the user pending a separate
+scoping discussion once these docs are reviewed.
+
 ## Remaining work (not started — real gaps, not implied-done)
 
 | Phase | Deliverable | Status |
 |---|---|---|
 | 2 | `docs/ABOUT.md`, `docs/CORE_CONCEPTS.md`, `docs/CAPABILITIES.md`, `docs/LIMITATIONS.md` | Not started |
 | 3 | README overhaul to the full 22-point structure requested | Partially true already (existing README is substantial); not re-audited point-by-point against the Phase 3 list |
-| 4 | `docs/COMPARISON.md`, `docs/WHEN_TO_USE_OMNIFORGE.md` | Not started |
-| 5 | `docs/tutorials/` (~40 files) | Not started — largest remaining item |
-| 6 | `rai game *` CLI documentation gap | **Done this session** (see above). Remaining in Phase 6's spirit: a similar doc-coverage check could be extended to catch missing *per-argument* documentation, not just missing subcommands — not done, diminishing returns judged low for now. |
+| 4 | `docs/COMPARISON.md`, `docs/WHEN_TO_USE_OMNIFORGE.md` | **Done this session** (see above) |
+| 5 | `docs/tutorials/` (~40 files) | Not started — largest remaining item; scope deliberately not yet defined, per explicit instruction |
+| 6 | `rai game *` CLI documentation gap | **Done** in a prior session (see above). Remaining in Phase 6's spirit: a similar doc-coverage check could be extended to catch missing *per-argument* documentation, not just missing subcommands — not done, diminishing returns judged low for now. |
 | 9 | `docs/MIGRATIONS.md`, `docs/COMPATIBILITY.md`, `docs/RELEASE_PROCESS.md` | Not started |
 | 10 | Formal release checklist / CI version-consistency check | Not started |
 | 11 | `docs/DEVELOPER_GUIDE.md`, `docs/MAINTAINERS_GUIDE.md`, `docs/DEVELOPMENT_SETUP.md`, `docs/TESTING_GUIDE.md`, `docs/ADDING_A_*.md` (4 files) | Not started |
 | 12 | `OMNIFORGE_ROADMAP.md` (root) — recommend reusing existing `ROADMAP.md`/`docs/roadmap.md` instead of a third file | Not started; recommend against literal duplication |
-| 13 | `docs/BENEFITS.md` | Not started |
+| 13 | `docs/BENEFITS.md` | **Done this session** (see above) |
 | 14 | Additional real-world example write-ups | Not started (examples themselves mostly exist; narrative docs per-example do not) |
-| 15 | Default project generation experience — further polish beyond Phase 7/8 | Substantially covered by this session's work |
+| 15 | Default project generation experience — further polish beyond Phase 7/8 | Substantially covered by an earlier session's work |
 | 16 | Documentation website | Not started; not yet evaluated whether it's worth the maintenance cost |
-| 17 | Broader doc-link/example validation automation | Not started |
+| 17 | Broader doc-link/example validation automation | **Partially done this session** — `doc_links.rs` covers `docs/*.md` + root `README.md`; the repository's many root-level historical status reports are deliberately out of scope (dated, superseded snapshots, not living docs) |
 | 18 | Translation-ready doc architecture | Not started |
 
 ## Next recommended step
 
-Phase 6's CLI documentation gap is closed. The remaining work is almost
-entirely a pure-documentation backlog (Phases 2/4/5/11/13, independent
-of each other and safe to parallelize across sessions) — see the
-concise proposal given to the user alongside this update for suggested
-next ordering.
+Phases 4 and 13 are closed. Remaining documentation backlog: Phases
+2/5/9/11/16/18, independent of each other and safe to parallelize
+across sessions. Phase 5 (the tutorial library) is explicitly on hold
+pending a scoping discussion with the user before any files are
+created.
 
 ## Resumption instructions
 

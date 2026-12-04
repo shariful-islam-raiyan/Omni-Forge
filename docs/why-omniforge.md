@@ -7,6 +7,15 @@ everything listed here; most of these tools solve a different problem
 than OmniForge does, and several solve it far more completely within
 their own scope.
 
+For a broader, table-driven comparison covering many more tools (Next.js,
+React, Vue, Angular, Svelte, Kotlin Multiplatform, native Android/iOS,
+Qt, .NET MAUI, Express, NestJS, Django, FastAPI, Spring Boot, Godot,
+Unity, Unreal, Bevy, Cargo, npm, Gradle, CMake, Bazel), see
+[COMPARISON.md](COMPARISON.md). For a scenario-based "should I actually
+use this" guide, see [WHEN_TO_USE_OMNIFORGE.md](WHEN_TO_USE_OMNIFORGE.md).
+For what using OmniForge concretely buys you versus costs, see
+[BENEFITS.md](BENEFITS.md).
+
 ## The problem
 
 A project with a web frontend, a backend service, and a mobile app

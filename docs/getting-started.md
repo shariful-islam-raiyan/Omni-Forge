@@ -112,7 +112,7 @@ cd dist/backend
 python3 app/service.py run-config.json   # or: ./run.sh
 ```
 
-See [component-specification.md](component-specification.md#service-components-and-the-python-backend-adapter)
+See [component-specification.md](component-specification.md#service-components-and-the-backend-targets-two-adapters)
 for the component contract and [adapter-protocol.md](adapter-protocol.md)
 for what actually gets sent to the adapter process.
 

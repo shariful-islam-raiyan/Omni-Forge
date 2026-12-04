@@ -114,12 +114,12 @@ speculative code with no real schema change to exercise it against).
 | Phase | Deliverable | Status |
 |---|---|---|
 | 2 | `docs/ABOUT.md`, `docs/CORE_CONCEPTS.md`, `docs/CAPABILITIES.md`, `docs/LIMITATIONS.md` | Missing. `docs/why-omniforge.md` and `docs/architecture.md` (lowercase, pre-existing) cover *some* of this ground already — any new file should cross-link rather than duplicate. |
-| 4 | `docs/COMPARISON.md`, `docs/WHEN_TO_USE_OMNIFORGE.md` | Missing entirely. |
-| 5 | `docs/tutorials/*` (~40 files requested) | Missing entirely — the single largest undone item in this request. |
+| 4 | `docs/COMPARISON.md`, `docs/WHEN_TO_USE_OMNIFORGE.md` | **Done** (later session, 2026-12-04) — both written from a fresh re-inspection of the current source/adapters/examples, cross-linked with `docs/why-omniforge.md` rather than duplicating it. |
+| 5 | `docs/tutorials/*` (~40 files requested) | Missing entirely — the single largest undone item in this request. Explicitly deferred again in the 2026-12-04 session pending a scoping discussion. |
 | 6 | `docs/CLI_REFERENCE.md` | A lowercase `docs/cli-reference.md` already exists and is current (this session kept it in sync). Creating an uppercase duplicate would violate "no duplicate documentation" — recommend treating the existing file as the deliverable. |
 | 9 | `docs/MIGRATIONS.md`, `docs/COMPATIBILITY.md`, `docs/RELEASE_PROCESS.md` | Missing. `docs/versioning.md`/`docs/upgrading.md` (pre-existing, updated this session) cover adjacent ground. |
 | 11 | `docs/DEVELOPER_GUIDE.md`, `docs/MAINTAINERS_GUIDE.md`, `docs/DEVELOPMENT_SETUP.md`, `docs/TESTING_GUIDE.md`, `docs/ADDING_A_LANGUAGE.md`, `docs/ADDING_A_PLATFORM.md`, `docs/ADDING_AN_ADAPTER.md`, `docs/ADDING_A_FEATURE.md` | Missing. `CONTRIBUTING.md` (58 lines) exists but is thin relative to what's requested here. |
-| 13 | `docs/BENEFITS.md` | Missing. |
+| 13 | `docs/BENEFITS.md` | **Done** (later session, 2026-12-04) — written with an explicit "costs and trade-offs" section alongside the benefits, per instruction not to produce one-sided marketing copy. |
 | 16 | Documentation website (Docusaurus/VitePress/MkDocs/Starlight) | Not started; not evaluated in this session. |
 | 12 | `OMNIFORGE_ROADMAP.md` (root) | Root `ROADMAP.md` already exists and is current; `docs/roadmap.md` is the detailed version. Creating a third, differently-named file would be the duplication this project's own conventions avoid. |
 

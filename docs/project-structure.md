@@ -57,7 +57,7 @@ older/newer than the one running now" (see
 `PROJECT_INFO.md` is a human-readable rendering of the same fields,
 provided for convenience -- edit or delete it freely; nothing reads it
 back. `omniforge.lock` is read (not rewritten) by `rai project
-info`/`doctor`/`upgrade` -- see [cli-reference.md](cli-reference.md#project).
+info`/`doctor`/`upgrade` -- see [cli-reference.md](cli-reference.md#rai-project-infoversiondoctorupgrade).
 
 A project created before this feature existed (or with the file deleted)
 has no `omniforge.lock`; `rai project info` reports that plainly rather

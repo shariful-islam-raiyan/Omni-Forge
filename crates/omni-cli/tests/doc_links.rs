@@ -1,0 +1,265 @@
+//! Catches the same class of regression `doc_coverage.rs` catches for CLI
+//! subcommands, applied to documentation cross-links instead: a relative
+//! Markdown link (or image) pointing at a file that was renamed, moved,
+//! or never existed, or an `#anchor` that doesn't match any real heading
+//! in the target file. Scope is every `*.md` file under `docs/` plus the
+//! root `README.md` -- the surface this session's `COMPARISON.md`/
+//! `WHEN_TO_USE_OMNIFORGE.md`/`BENEFITS.md` link into and are linked from.
+//! It does not walk the repository's many root-level historical status
+//! reports (`OMNIFORGE_*_REPORT.md` etc.) -- those are explicitly
+//! superseded, dated snapshots, not living documentation.
+//!
+//! The anchor check approximates GitHub's own heading-slug algorithm
+//! (lowercase, strip backticks/punctuation, map each remaining
+//! whitespace character to its own hyphen without collapsing runs,
+//! de-duplicate repeated headings with `-1`/`-2`/...).
+//! It is not a byte-for-byte reimplementation of GitHub's slugger, but it
+//! was checked against several real anchors already in this repository's
+//! docs (e.g. `` `rai game init|validate|...` `` headings) before being
+//! trusted here.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+}
+
+/// All Markdown files this test holds to a working-links standard.
+fn markdown_files() -> Vec<PathBuf> {
+    let root = repo_root();
+    let mut files = vec![root.join("README.md")];
+    for entry in walkdir::WalkDir::new(root.join("docs"))
+        .into_iter()
+        .filter_map(Result::ok)
+    {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) == Some("md") {
+            files.push(path.to_path_buf());
+        }
+    }
+    files
+}
+
+/// One `[text](target)` or `![alt](target)` reference, with the 1-based
+/// source line it was found on (for a readable failure message).
+struct LinkRef {
+    line: usize,
+    target: String,
+}
+
+/// Extracts link targets from Markdown source, skipping fenced code
+/// blocks (a shell example showing literal `](` text isn't a doc link).
+fn extract_links(content: &str) -> Vec<LinkRef> {
+    let mut links = Vec::new();
+    let mut in_fence = false;
+    for (idx, line) in content.lines().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let bytes = line.as_bytes();
+        let mut i = 0;
+        while i + 1 < bytes.len() {
+            if bytes[i] == b']' && bytes[i + 1] == b'(' {
+                let start = i + 2;
+                if let Some(rel_end) = line[start..].find(')') {
+                    let target = &line[start..start + rel_end];
+                    links.push(LinkRef {
+                        line: idx + 1,
+                        target: target.to_string(),
+                    });
+                    i = start + rel_end;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+    }
+    links
+}
+
+/// Every ATX heading's raw text (without the leading `#`s), in document
+/// order, used both to build the slug table and to resolve same-file
+/// anchors.
+fn headings(content: &str) -> Vec<String> {
+    content
+        .lines()
+        .filter_map(|line| {
+            let trimmed = line.trim_start();
+            if !trimmed.starts_with('#') {
+                return None;
+            }
+            let hashes = trimmed.chars().take_while(|&c| c == '#').count();
+            if hashes == 0 || hashes > 6 {
+                return None;
+            }
+            let rest = trimmed[hashes..].trim();
+            if rest.is_empty() {
+                None
+            } else {
+                Some(rest.to_string())
+            }
+        })
+        .collect()
+}
+
+/// Approximates GitHub's heading-slug algorithm: strip backticks, drop
+/// ASCII punctuation (keeping word characters, spaces, and hyphens),
+/// lowercase, then map each remaining whitespace character to its own
+/// hyphen. Deliberately does **not** collapse multiple consecutive
+/// hyphens -- GitHub doesn't either, which is why a heading like
+/// "A / B" (where removing `/` leaves two adjacent spaces) really does
+/// slug to `a--b`, not `a-b`; several pre-existing links in this
+/// repository (e.g. `#explicitly-unsupported--planned`) depend on that.
+fn slugify(heading: &str) -> String {
+    let without_code_markers = heading.replace('`', "");
+    let filtered: String = without_code_markers
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_' || c.is_whitespace())
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
+    filtered
+        .trim()
+        .chars()
+        .map(|c| if c.is_whitespace() { '-' } else { c })
+        .collect()
+}
+
+/// Every real anchor reachable in one file: each heading's slug, with
+/// GitHub's de-duplication (`foo`, `foo-1`, `foo-2`, ...) for repeats.
+fn anchors_for(content: &str) -> Vec<String> {
+    let mut counts: HashMap<String, u32> = HashMap::new();
+    headings(content)
+        .into_iter()
+        .map(|h| {
+            let base = slugify(&h);
+            let n = counts.entry(base.clone()).or_insert(0);
+            let slug = if *n == 0 {
+                base.clone()
+            } else {
+                format!("{base}-{n}")
+            };
+            *n += 1;
+            slug
+        })
+        .collect()
+}
+
+fn is_external(target: &str) -> bool {
+    target.starts_with("http://")
+        || target.starts_with("https://")
+        || target.starts_with("mailto:")
+        || target.starts_with("data:")
+}
+
+#[test]
+fn every_relative_doc_link_resolves() {
+    let files = markdown_files();
+    assert!(
+        files.len() > 1,
+        "expected to find README.md plus docs/*.md files"
+    );
+
+    let mut anchor_cache: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let mut failures = Vec::new();
+
+    for file in &files {
+        let content = std::fs::read_to_string(file)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", file.display()));
+        anchor_cache
+            .entry(file.clone())
+            .or_insert_with(|| anchors_for(&content));
+
+        for link in extract_links(&content) {
+            let target = link.target.trim();
+            if target.is_empty() || is_external(target) {
+                continue;
+            }
+
+            let (path_part, anchor_part) = match target.split_once('#') {
+                Some((p, a)) => (p, Some(a)),
+                None => (target, None),
+            };
+
+            let resolved_file = if path_part.is_empty() {
+                file.clone()
+            } else {
+                let joined = file.parent().unwrap().join(path_part);
+                match joined.canonicalize() {
+                    Ok(p) => p,
+                    Err(_) => {
+                        failures.push(format!(
+                            "{}:{}: link target '{}' does not resolve to a real file/directory",
+                            file.display(),
+                            link.line,
+                            target
+                        ));
+                        continue;
+                    }
+                }
+            };
+
+            if let Some(anchor) = anchor_part {
+                if anchor.is_empty() {
+                    continue;
+                }
+                let is_markdown = resolved_file.extension().and_then(|e| e.to_str()) == Some("md");
+                if !is_markdown || !resolved_file.is_file() {
+                    // Anchors into non-Markdown targets (or directories)
+                    // aren't checked -- there's no heading structure to
+                    // validate against.
+                    continue;
+                }
+                let anchors = anchor_cache
+                    .entry(resolved_file.clone())
+                    .or_insert_with(|| {
+                        let target_content = std::fs::read_to_string(&resolved_file)
+                            .unwrap_or_else(|e| {
+                                panic!("failed to read {}: {e}", resolved_file.display())
+                            });
+                        anchors_for(&target_content)
+                    });
+                if !anchors.iter().any(|a| a == anchor) {
+                    failures.push(format!(
+                        "{}:{}: anchor '#{}' not found among headings in {} (nearest slugs: {:?})",
+                        file.display(),
+                        link.line,
+                        anchor,
+                        resolved_file.display(),
+                        anchors.iter().take(5).collect::<Vec<_>>()
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        failures.is_empty(),
+        "broken internal documentation link(s):\n{}",
+        failures.join("\n")
+    );
+}
+
+/// Narrower regression guard for exactly the three new comparison/benefits
+/// docs this test was introduced alongside -- fails loudly (distinctly
+/// from the broader sweep above) if any of them is ever deleted or moved
+/// without updating the links pointing at it.
+#[test]
+fn comparison_and_benefits_docs_exist() {
+    let root = repo_root();
+    for path in [
+        "docs/COMPARISON.md",
+        "docs/WHEN_TO_USE_OMNIFORGE.md",
+        "docs/BENEFITS.md",
+    ] {
+        assert!(
+            root.join(path).is_file(),
+            "{path} is expected to exist as part of the comparison/benefits documentation set"
+        );
+    }
+}
